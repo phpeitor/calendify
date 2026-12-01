@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <script src="./js/auth-guard.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📅</text></svg>">
+    <title>Calendify | Consultas</title>
+    <link rel="stylesheet" href="./css/backend-plugin.min.css">
+    <link rel="stylesheet" href="./css/backend.css">
+    <link rel="stylesheet" href="./css/all.min.css">
+    <link rel="stylesheet" href="./css/line-awesome.min.css">
+    <link rel="stylesheet" href="./css/remixicon.css">
+    <link rel="stylesheet" href="./css/main.css">
+  </head>
+  <body class="fixed-top-navbar top-nav" data-submission-type="contact-inquiries">
+    <div id="loading"><div id="loading-center"></div></div>
+    <div class="wrapper">
+      <div id="header-container"></div>
+      <div class="content-page">
+        <div class="container">
+          <div class="row">
+            <div class="col-lg-12 mt-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between my-schedule mb-3">
+                <h3>Consultas de contacto</h3>
+                <button type="button" class="btn btn-outline-primary" id="submissions-refresh">
+                  <i class="ri-refresh-line pr-2" aria-hidden="true"></i>Actualizar
+                </button>
+              </div>
+              <div class="card card-block card-stretch mb-3">
+                <div class="card-body">
+                  <label for="submissions-search">Buscar en los registros cargados</label>
+                  <input type="search" class="form-control" id="submissions-search" placeholder="Nombre, correo, asunto o mensaje">
+                  <div class="small text-muted mt-2" id="submissions-status" aria-live="polite"></div>
+                </div>
+              </div>
+              <div class="card card-block card-stretch">
+                <div class="card-body">
+                  <div class="table-responsive data-table">
+                    <table class="table" style="width: 100%;">
+                      <thead><tr id="submissions-table-head"></tr></thead>
+                      <tbody id="submissions-table-body"></tbody>
+                    </table>
+                  </div>
+                  <button type="button" class="btn btn-outline-primary mt-3" id="submissions-more" hidden>Cargar más</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="footer-container"></div>
+    <div id="dialogs-container"></div>
+    <script src="./js/backend-bundle.min.js"></script>
+    <script src="./js/customizer.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/layout.js"></script>
+    <script src="./js/app.js"></script>
+    <script src="./js/form-submissions-page.js?v=20261130.1"></script>
+  </body>
+</html>

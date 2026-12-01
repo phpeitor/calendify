@@ -20,6 +20,7 @@ Calendify es una aplicación web ligera para publicar disponibilidad de citas y 
 - Persistencia de citas en `data/citas.json`, servida por `php/get_data.php`.
 - Administración de citas, voluntarios, usuarios, teléfonos, reuniones y eventos.
 - Integración de reuniones/eventos con la API de Wiesse & Consultores mediante un proxy PHP.
+- Consulta autenticada de consultas de contacto y suscriptores del newsletter.
 - Cambio de estado de citas: `Enviado`, `Confirmado`, `Anulado`.
 - Cancelación de reuniones/eventos por cambio de estado, conservando el registro.
 - Sesión PHP de 60 minutos para las páginas administrativas.
@@ -177,6 +178,12 @@ VOLUNTEERS_API_URL="https://wiesse.example.com/api/volunteers.php"
 MEETINGS_EVENTS_API_KEY=""
 MEETINGS_EVENTS_API_URL="https://wiesse.example.com/api/meetings-events.php"
 
+CONTACT_INQUIRIES_API_KEY=""
+CONTACT_INQUIRIES_API_URL="https://wiesse.example.com/api/contact-inquiries.php"
+
+NEWSLETTER_SUBSCRIBERS_API_KEY=""
+NEWSLETTER_SUBSCRIBERS_API_URL="https://wiesse.example.com/api/newsletter-subscribers.php"
+
 WIESSE_STAFF_PAGE_URL="https://wiesse.example.com/index.html#equipo"
 WIESSE_STAFF_IMAGE_BASE_URL="https://wiesse.example.com/images"
 WIESSE_STAFF_LOGO_URL="https://wiesse.example.com/images/logo.png"
@@ -189,6 +196,8 @@ WIESSE_STAFF_LOGO_URL="https://wiesse.example.com/images/logo.png"
 | `RECAPTCHA_SECRET` o `RECAPTCHA_SECRET_KEY` | Verificación de reCAPTCHA en el servidor. | Solo servidor |
 | `VOLUNTEERS_API_KEY`, `VOLUNTEERS_API_URL` | Acceso del proxy de voluntarios a la API Wiesse. | Solo servidor |
 | `MEETINGS_EVENTS_API_KEY`, `MEETINGS_EVENTS_API_URL` | Acceso del proxy de reuniones/eventos a la API Wiesse. La clave debe coincidir en ambos sistemas. | Solo servidor |
+| `CONTACT_INQUIRIES_API_KEY`, `CONTACT_INQUIRIES_API_URL` | Acceso de solo lectura a las consultas del formulario de contacto. | Solo servidor |
+| `NEWSLETTER_SUBSCRIBERS_API_KEY`, `NEWSLETTER_SUBSCRIBERS_API_URL` | Acceso de solo lectura a las suscripciones del newsletter. | Solo servidor |
 | `WIESSE_STAFF_PAGE_URL` | Página pública del equipo, normalmente con el ancla `#equipo`. | Pública |
 | `WIESSE_STAFF_IMAGE_BASE_URL` | Directorio público que contiene los retratos del equipo. | Pública |
 | `WIESSE_STAFF_LOGO_URL` | URL completa del logo mostrado en la tarjeta del calendario. | Pública |
@@ -325,6 +334,7 @@ Campos principales:
 | `php/update_estado_cita.php` | `POST` | Cambia el estado de una cita; requiere sesión válida. |
 | `php/volunteers_proxy.php?since=...&until=...&limit=...` | `GET` | Consulta voluntarios mediante la API externa usando la clave configurada en el servidor. Fechas ISO 8601; límite entre 1 y 500. |
 | `php/meetings_events_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy a reuniones/eventos; requiere sesión válida y `MEETINGS_EVENTS_API_KEY`. |
+| `php/form_submissions_proxy.php?type=contact-inquiries` o `type=newsletter-subscribers` | `GET` | Consulta formularios y suscriptores; requiere sesión válida y las claves API correspondientes. Paginación de 1 a 500 registros. |
 | `php/auth_login.php` | `POST` | Valida credenciales y, si está configurado, el token de reCAPTCHA; crea una sesión de 60 minutos. |
 | `php/auth_check.php` | `GET` | Informa si la sesión sigue activa. |
 | `php/auth_logout.php` | `POST` | Cierra la sesión. |
@@ -333,6 +343,8 @@ Campos principales:
 Los endpoints devuelven JSON y códigos HTTP para errores de método, validación, sesión e integración. Los códigos más relevantes para el cliente son `400` (solicitud inválida), `401` (sesión requerida), `405` (método no permitido), `409` (cita duplicada) y `502` (error de upstream).
 
 En reuniones/eventos, la interfaz cancela mediante `PATCH` del estado a `cancelado`; no elimina el registro de la API. Configura `MEETINGS_EVENTS_API_KEY` en Calendify y Wiesse & Consultores con el mismo valor. Define `MEETINGS_EVENTS_API_URL` con la URL accesible desde el servidor Calendify; la clave solo se envía desde PHP.
+
+Las páginas de Consultas y Suscriptores son de solo lectura. Configura sus URL públicas y claves API en `.env`; usa el dominio HTTPS real desde cPanel y mantén cada clave idéntica a la correspondiente variable de la API Wiesse.
 
 ## Seguridad
 
