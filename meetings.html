@@ -84,8 +84,7 @@
 
     <div id="meeting-modal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="meeting-modal-title" aria-hidden="true">
       <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-        <div class="modal-content">
-          <form id="meeting-form">
+        <form id="meeting-form" class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title" id="meeting-modal-title">Nuevo registro</h5>
               <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
@@ -146,11 +145,27 @@
               <div class="form-row">
                 <div class="form-group col-md-6">
                   <label for="meeting-image">Imagen</label>
-                  <input class="form-control" id="meeting-image" maxlength="500">
+                  <select class="form-control" id="meeting-image">
+                    <option value="">Sin imagen</option>
+                    <option value="./images/rec-event1.jpg">Evento 1</option>
+                    <option value="./images/rec-event2.jpg">Evento 2</option>
+                    <option value="./images/rec-event3.jpg">Evento 3</option>
+                    <option value="./images/rec-event4.jpg">Evento 4</option>
+                  </select>
                 </div>
                 <div class="form-group col-md-6">
                   <label for="meeting-thumbnail">Miniatura</label>
-                  <input class="form-control" id="meeting-thumbnail" maxlength="500">
+                  <select class="form-control" id="meeting-thumbnail">
+                    <option value="">Sin miniatura</option>
+                    <option value="./images/upce-1.jpg">Miniatura UPCE 1</option>
+                    <option value="./images/upce-2.jpg">Miniatura UPCE 2</option>
+                    <option value="./images/upce-3.jpg">Miniatura UPCE 3</option>
+                    <option value="./images/upce-4.jpg">Miniatura UPCE 4</option>
+                    <option value="./images/rec-event-small1.jpg">Evento pequeño 1</option>
+                    <option value="./images/rec-event-small2.jpg">Evento pequeño 2</option>
+                    <option value="./images/rec-event-small3.jpg">Evento pequeño 3</option>
+                    <option value="./images/rec-event-small4.jpg">Evento pequeño 4</option>
+                  </select>
                 </div>
               </div>
               <div class="form-row">
@@ -172,8 +187,7 @@
               <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
               <button type="submit" class="btn btn-primary" id="meeting-save">Guardar</button>
             </div>
-          </form>
-        </div>
+        </form>
       </div>
     </div>
 
@@ -185,6 +199,6 @@
     <script src="./js/main.js"></script>
     <script src="./js/layout.js"></script>
     <script src="./js/app.js"></script>
-    <script src="./js/meetings-page.js"></script>
+    <script src="./js/meetings-page.js?v=20261130.3"></script>
   </body>
 </html>

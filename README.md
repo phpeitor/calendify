@@ -7,37 +7,95 @@
   <img src="https://cdn.dribbble.com/userupload/12985227/file/original-5a3bf8e49bf410f5e3a847d8ac725fc7.jpg" alt="Instagram" width="600">
 </a>
 
+Calendify es una aplicación web ligera para publicar disponibilidad de citas y administrar operaciones internas. Usa páginas HTML/CSS/JavaScript, endpoints PHP y archivos JSON; no requiere una base de datos ni un proceso de compilación.
+
+> **Alcance de persistencia:** el almacenamiento JSON es adecuado para una instalación pequeña y de baja concurrencia. Para cargas concurrentes, auditoría o alta disponibilidad, migra la persistencia a una base de datos transaccional.
+
 ## Funcionalidades
 
 - Calendario visual con disponibilidad por profesional.
 - Registro de citas desde formulario modal.
-- Validación de campos obligatorios, correo, teléfono, fecha y horario.
-- Control de horarios ocupados para evitar duplicados por profesional.
+- Validación de campos y prevención de citas duplicadas por profesional, fecha y hora de inicio.
 - Consulta de DNI usando endpoints configurables desde `.env`.
 - Persistencia de citas en `data/citas.json`, servida por `php/get_data.php`.
-- Tabla administrativa de citas con DataTables.
-- Administración CRUD de reuniones y eventos conectada a Wiesse & Consultores.
+- Administración de citas, voluntarios, usuarios, teléfonos, reuniones y eventos.
+- Integración de reuniones/eventos con la API de Wiesse & Consultores mediante un proxy PHP.
 - Cambio de estado de citas: `Enviado`, `Confirmado`, `Anulado`.
-- Confirmación modal para acciones sensibles.
-- Comentarios truncados en tabla con tooltip de contenido completo.
-- Login con animación Rive integrada.
-- Sesión autenticada de 60 minutos para páginas privadas.
-- Logout funcional desde el header.
-- Layout modular mediante fragmentos HTML reutilizables.
+- Cancelación de reuniones/eventos por cambio de estado, conservando el registro.
+- Sesión PHP de 60 minutos para las páginas administrativas.
+- Layout compartido de navegación, pie de página y diálogos.
 
 ## Arquitectura
 
-Calendify usa una arquitectura simple basada en archivos estáticos, JavaScript modular y endpoints PHP pequeños.
+El navegador se comunica con PHP para las operaciones que requieren acceso al servidor. Las credenciales y claves de integración permanecen en `.env`; el frontend recibe únicamente configuración pública.
 
-```text
-Navegador
-  -> HTML estático
-  -> JS de página
-  -> php/get_data.php -> JSON en data/ (acceso directo bloqueado)
-  -> PHP para escritura, autenticación y sesión
+```mermaid
+flowchart LR
+    Visitor[Visitante] --> PublicUI["index.html<br/>Calendario y formulario"]
+    Staff[Staff] --> Login["login.html"]
+    Login --> Auth["PHP de autenticación"]
+    Auth --> Session["Sesión PHP"]
+    Session --> AdminUI["Páginas administrativas"]
+    PublicUI --> ReadAPI["php/get_data.php"]
+    PublicUI --> BookingAPI["php/save_cita.php"]
+    AdminUI --> LocalAPI["Endpoints PHP y proxies"]
+    ReadAPI --> JSON[("data/*.json")]
+    BookingAPI --> JSON
+    LocalAPI --> JSON
+    LocalAPI --> External["APIs de Wiesse & Consultores"]
 ```
 
-La aplicación no usa base de datos. Las citas se guardan directamente en `data/citas.json`, por lo que el servidor web debe tener permisos de escritura sobre ese archivo. El directorio `data/` tiene un `.htaccess` que devuelve `403` a cualquier acceso directo: los JSON se leen únicamente a través de `php/get_data.php`.
+### Flujo de registro de citas
+
+```mermaid
+sequenceDiagram
+    actor Visitante
+    participant UI as Calendario (app.js)
+    participant Read as php/get_data.php
+    participant Save as php/save_cita.php
+    participant JSON as data/citas.json
+
+    UI->>Read: GET programación y citas
+    Read->>JSON: Lee los archivos JSON
+    Read-->>UI: Citas públicas saneadas y programación
+    Visitante->>UI: Completa y envía el formulario
+    UI->>Save: POST con los datos de la cita
+    Save->>JSON: Bloquea, valida duplicado y persiste
+    alt Cita duplicada
+        Save-->>UI: HTTP 409
+    else Guardado correcto
+        Save-->>UI: JSON { ok: true }
+    end
+```
+
+### Flujo administrativo e integración externa
+
+```mermaid
+sequenceDiagram
+    actor Staff
+    participant Browser as Navegador
+    participant Auth as PHP de autenticación
+    participant Proxy as Proxy PHP
+    participant API as API Wiesse
+
+    Staff->>Browser: Envía credenciales
+    Browser->>Auth: POST /php/auth_login.php
+    Auth-->>Browser: Sesión HTTP-only (60 minutos)
+    Browser->>Auth: GET /php/auth_check.php
+    Auth-->>Browser: Estado de sesión
+    Browser->>Proxy: GET/POST/PUT/PATCH/DELETE
+    Proxy->>API: Reenvía solicitud con X-API-Key
+    API-->>Proxy: JSON y código HTTP
+    Proxy-->>Browser: Respuesta JSON
+```
+
+`data/` no debe servirse directamente. En Apache, los archivos `.htaccess` bloquean el acceso web a los JSON; las citas públicas se filtran en `php/get_data.php`. Las escrituras de citas usan bloqueo de archivo (`flock`), pero JSON no ofrece transacciones entre múltiples operaciones ni reemplaza una base de datos.
+
+## Diagramas como código
+
+Los mapas y flujos de este documento usan Mermaid en bloques Markdown cercados. GitHub renderiza Mermaid de forma nativa; en VS Code puede verse con la vista previa Markdown y una extensión compatible si la versión instalada no lo renderiza directamente. Mantener el código del diagrama junto a la explicación hace que los cambios sean revisables en pull requests.
+
+Para diagramas más especializados pueden usarse PlantUML o Graphviz si el renderizador del proyecto los soporta. GitHub no renderiza sus bloques de código de forma nativa; en ese caso, exporta a SVG/PNG, agrega texto alternativo y conserva el fuente editable. Estas herramientas son opcionales y no son dependencias de ejecución de Calendify.
 
 ## Estructura
 
@@ -51,72 +109,95 @@ calendify/
 ├── volunteers.html             # Página privada de voluntarios
 ├── meetings.html               # CRUD privado de reuniones y eventos
 ├── css/
-│   ├── backend.css
-│   ├── backend-plugin.min.css
-│   ├── login-validation.css
+│   ├── backend.css               # Tema del panel y modo oscuro
+│   ├── main.css                  # Estilos de la página pública
 │   └── ...
 ├── js/
-│   ├── app.js                  # Lógica principal del calendario y registro
-│   ├── auth-guard.js           # Protección de páginas privadas
-│   ├── citas-page.js           # Tabla administrativa de citas
-│   ├── index-qXMyHo4h.js       # Bundle del login/Rive
-│   ├── layout.js               # Carga de header/footer/dialogs y logout
-│   ├── login-redirect.js       # Redirección si ya existe sesión
-│   ├── phones-page.js          # Agrupación de teléfonos por DNI
-│   ├── users-page.js           # Búsqueda de usuarios por DNI
-│   ├── volunteers-page.js      # Tabla y filtro de voluntarios
-│   ├── meetings-page.js        # CRUD de reuniones y eventos
-│   └── .htaccess               # Bloquea cualquier *.json dentro de js/
+│   ├── app.js                    # Calendario y registro público de citas
+│   ├── auth-guard.js             # Protección de páginas privadas
+│   ├── citas-page.js             # Administración de citas
+│   ├── layout.js                 # Fragmentos, sesión y configuración pública
+│   ├── login-redirect.js         # Redirección de sesiones existentes
+│   ├── meetings-page.js          # Reuniones y eventos
+│   ├── volunteers-page.js        # Consulta de voluntarios
+│   ├── users-page.js             # Búsqueda de usuarios por DNI
+│   ├── phones-page.js            # Agrupación de teléfonos por DNI
+│   └── .htaccess                 # Bloquea archivos JSON servidos desde js/
 ├── data/
-│   ├── citas.json              # Persistencia de citas (403 directo)
-│   ├── programacion.json       # Programación base del calendario
-│   └── .htaccess               # Deniega todo acceso HTTP al directorio
+│   ├── citas.json                # Persistencia de citas (403 directo)
+│   ├── programacion.json         # Horarios y disponibilidad base
+│   └── .htaccess                 # Deniega el acceso web al directorio
 ├── layout/
 │   ├── header.html
 │   ├── footer.html
 │   └── dialog.html
 ├── php/
-│   ├── auth_check.php
-│   ├── auth_login.php
-│   ├── auth_logout.php
-│   ├── env.php
-│   ├── get_data.php            # Lectura de JSON con sesión/saneo
-│   ├── meetings_events_proxy.php # Proxy autenticado a la API de Wiesse
-│   ├── save_cita.php
-│   └── update_estado_cita.php
+│   ├── app_config.php            # Configuración pública permitida para el frontend
+│   ├── auth_*.php                # Inicio, validación y cierre de sesión
+│   ├── env.php                   # Carga .env
+│   ├── get_data.php              # Lectura controlada y saneada de JSON
+│   ├── save_cita.php             # Validación y escritura de citas
+│   ├── update_estado_cita.php    # Cambio de estado autenticado
+│   ├── meetings_events_proxy.php # Proxy autenticado de reuniones/eventos
+│   └── volunteers_proxy.php     # Proxy de consulta de voluntarios
 ├── resources/
-│   ├── login.riv
-│   └── main.mov
+│   └── login.riv                 # Animación del formulario de acceso
+├── .env.example                  # Plantilla de configuración sin secretos
 ├── images/
 ├── fonts/
 └── README.md
 ```
 
-## Requisitos
+## Requisitos y dependencias
 
-- Apache, Nginx o servidor local equivalente.
+- Apache 2.4 recomendado; los controles `.htaccess` deben estar habilitados.
 - PHP 7.4 o superior.
-- Navegador moderno con soporte para módulos JavaScript.
-- Permisos de escritura sobre `data/citas.json` si se registran o actualizan citas.
-- `mod_rewrite` habilitado en Apache para que los `.htaccess` bloqueen el acceso directo a `data/` y `js/*.json`.
+- Extensiones PHP `json` y `session`.
+- cURL recomendado para llamadas a servicios externos; los proxies incluyen una alternativa basada en streams.
+- Navegador moderno con JavaScript habilitado.
+- Permiso de escritura para el usuario del servidor web sobre `data/citas.json`.
+- No se requiere Composer, npm ni motor de base de datos para ejecutar la aplicación.
+
+Si se usa Nginx, los archivos `.htaccess` no se aplican: replica sus reglas de denegación para `data/` y los JSON de `js/` en la configuración del servidor antes de publicar.
 
 ## Configuración
 
-Crear un archivo `.env` en la raíz del proyecto. No versionar credenciales reales.
+Crear `.env` a partir de `.env.example` y configurarlo para cada entorno. No copiar credenciales reales al repositorio.
 
 ```env
-API_DNI_URL="https://api.apis.net.pe/v1/dni?numero="
-API_DNI_URL_2="https://panuts.com/wp-json/pvm/v1"
-API_RUC_URL="https://api.apis.net.pe/v1/ruc?numero="
-API_RUC_URL_2="https://panuts.com/wp-json/pvm"
-IP_API_URL="https://api.ipify.org"
+USUARIO_LOGIN="usuario-administrador"
+PASSWORD_LOGIN="reemplazar-por-un-secreto-unico"
 
-USUARIO_LOGIN="administrador"
-PASSWORD_LOGIN="cambiar-en-produccion"
+RECAPTCHA_SITE_KEY=""
+RECAPTCHA_SECRET=""
 
-RECAPTCHA_SITE_KEY="site-key-publica"
-RECAPTCHA_SECRET="secret-key-privada"
+VOLUNTEERS_API_KEY=""
+VOLUNTEERS_API_URL="https://wiesse.example.com/api/volunteers.php"
+
+MEETINGS_EVENTS_API_KEY=""
+MEETINGS_EVENTS_API_URL="https://wiesse.example.com/api/meetings-events.php"
+
+WIESSE_STAFF_PAGE_URL="https://wiesse.example.com/index.html#equipo"
+WIESSE_STAFF_IMAGE_BASE_URL="https://wiesse.example.com/images"
+WIESSE_STAFF_LOGO_URL="https://wiesse.example.com/images/logo.png"
 ```
+
+| Variable | Uso | Exposición |
+| --- | --- | --- |
+| `USUARIO_LOGIN`, `PASSWORD_LOGIN` | Credenciales del panel administrativo. | Solo servidor |
+| `RECAPTCHA_SITE_KEY` | Clave pública de reCAPTCHA para el formulario de acceso. | Pública |
+| `RECAPTCHA_SECRET` o `RECAPTCHA_SECRET_KEY` | Verificación de reCAPTCHA en el servidor. | Solo servidor |
+| `VOLUNTEERS_API_KEY`, `VOLUNTEERS_API_URL` | Acceso del proxy de voluntarios a la API Wiesse. | Solo servidor |
+| `MEETINGS_EVENTS_API_KEY`, `MEETINGS_EVENTS_API_URL` | Acceso del proxy de reuniones/eventos a la API Wiesse. La clave debe coincidir en ambos sistemas. | Solo servidor |
+| `WIESSE_STAFF_PAGE_URL` | Página pública del equipo, normalmente con el ancla `#equipo`. | Pública |
+| `WIESSE_STAFF_IMAGE_BASE_URL` | Directorio público que contiene los retratos del equipo. | Pública |
+| `WIESSE_STAFF_LOGO_URL` | URL completa del logo mostrado en la tarjeta del calendario. | Pública |
+
+Las variables `API_DNI_URL` y `API_DNI_URL_2` que aparecen en `.env.example` no se cargan desde `.env` al navegador: `js/app.js` lee `window.API_DNI_URL` y `window.API_DNI_URL_2`, y usa sus endpoints predeterminados si esas propiedades no existen. Las entradas `API_RUC_URL`, `API_RUC_URL_2` e `IP_API_URL` tampoco se consumen actualmente; definirlas solo en `.env` no cambia el comportamiento de la aplicación.
+
+`php/app_config.php` publica únicamente la site key de reCAPTCHA y las URL públicas del staff. No devolver claves API, contraseñas ni secretos desde ese endpoint. En cPanel, usa el dominio y la ruta pública definitivos en las tres variables `WIESSE_STAFF_*`; si Wiesse se instala en una subcarpeta, conserva esa subcarpeta en las URL.
+
+La aplicación carga `.env` desde la raíz del proyecto mediante `php/env.php`. Protege ese archivo para que no sea descargable, limita permisos de lectura al usuario del servidor y no lo incluyas en commits, backups públicos ni capturas compartidas.
 
 ## Ejecución Local
 
@@ -126,23 +207,37 @@ Con Apache, ubicar el proyecto dentro del `DocumentRoot`, por ejemplo:
 C:\Apache24\htdocs\calendify
 ```
 
-Abrir:
+Crear el archivo local de configuración si aún no existe:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Completar `.env` con valores locales y abrir:
 
 ```text
 http://127.0.0.1/calendify/index.html
 ```
 
-Alternativamente, para pruebas rápidas con PHP embebido:
+También se puede usar el servidor integrado de PHP para pruebas funcionales básicas:
 
 ```bash
 php -S 127.0.0.1:8000
 ```
 
-Abrir:
+Abrir `http://127.0.0.1:8000/index.html`. El servidor integrado no procesa `.htaccess`; úsalo solo en un entorno local controlado y valida las reglas de acceso con Apache antes de desplegar.
 
-```text
-http://127.0.0.1:8000/index.html
-```
+## Despliegue en cPanel
+
+1. Publicar los archivos de la aplicación bajo el `DocumentRoot` del dominio o subdominio.
+2. Crear `.env` en la raíz de la aplicación a partir de `.env.example`; configurar credenciales, claves API y URL HTTPS de producción.
+3. Confirmar que el directorio `data/` no sea accesible por HTTP y que el usuario de PHP pueda escribir únicamente los archivos de datos que necesita.
+4. Mantener los `.htaccess` incluidos y comprobar las reglas del hosting. No usar permisos `777`; aplicar el mínimo permiso compatible con el usuario PHP.
+5. Configurar las URL públicas del staff y el logo con el dominio y subdirectorio correctos.
+6. Confirmar que las API de voluntarios y reuniones acepten conexiones HTTPS desde el hosting y que las claves coincidan.
+7. Validar el acceso al login, la lectura del calendario, el registro de una cita de prueba y las respuestas `401`/`403` esperadas antes de abrir el sitio al público.
+
+Las rutas locales `127.0.0.1` no sirven como URL de producción: deben sustituirse por el dominio accesible desde el servidor cPanel. No publiques `.env` ni incluyas sus valores en logs o capturas.
 
 ## Autenticación
 
@@ -172,7 +267,7 @@ Si el usuario ya tiene sesión activa y visita `login.html`, se redirige automá
 
 El login carga reCAPTCHA v3 usando el site key configurado en el DOM o en `.env`. Al enviar el formulario, el frontend genera un token con `grecaptcha.execute(...)` y lo envía a `auth_login.php`.
 
-La validación real ocurre en servidor solo si existe `RECAPTCHA_SECRET` o `RECAPTCHA_SECRET_KEY` en `.env`. Si no hay secret configurado, el login queda operativo sin validación server-side de reCAPTCHA.
+La validación real ocurre en servidor solo si existe `RECAPTCHA_SECRET` o `RECAPTCHA_SECRET_KEY` en `.env`. Sin ese secreto, el endpoint omite la verificación server-side; configura ambas claves de reCAPTCHA antes de habilitar el login en producción.
 
 ## Rive
 
@@ -223,35 +318,55 @@ Campos principales:
 
 ## Endpoints PHP
 
-```text
-GET  php/get_data.php?file=citas|programacion
-POST php/save_cita.php
-POST php/update_estado_cita.php   (requiere sesión)
-GET/POST/PUT/PATCH/DELETE php/meetings_events_proxy.php (requiere sesión y clave API)
-POST php/auth_login.php
-GET  php/auth_check.php
-POST php/auth_logout.php
-```
+| Endpoint | Método | Responsabilidad / control |
+| --- | --- | --- |
+| `php/get_data.php` con `file=citas` o `file=programacion` | `GET` | Lectura permitida de JSON. Las citas se filtran para sesiones no autenticadas. |
+| `php/save_cita.php` | `POST` | Valida y registra una cita; responde `409` cuando ya existe el mismo inicio para el profesional y fecha. |
+| `php/update_estado_cita.php` | `POST` | Cambia el estado de una cita; requiere sesión válida. |
+| `php/volunteers_proxy.php?since=...&until=...&limit=...` | `GET` | Consulta voluntarios mediante la API externa usando la clave configurada en el servidor. Fechas ISO 8601; límite entre 1 y 500. |
+| `php/meetings_events_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy a reuniones/eventos; requiere sesión válida y `MEETINGS_EVENTS_API_KEY`. |
+| `php/auth_login.php` | `POST` | Valida credenciales y, si está configurado, el token de reCAPTCHA; crea una sesión de 60 minutos. |
+| `php/auth_check.php` | `GET` | Informa si la sesión sigue activa. |
+| `php/auth_logout.php` | `POST` | Cierra la sesión. |
+| `php/app_config.php` | `GET` | Devuelve únicamente configuración pública del navegador. |
 
-Los endpoints responden JSON y usan códigos HTTP convencionales para errores de validación, autenticación o escritura.
-Configura `MEETINGS_EVENTS_API_KEY` en los archivos `.env` de Calendify y Wiesse & Consultores con el mismo valor. Opcionalmente, define `MEETINGS_EVENTS_API_URL`; por defecto apunta a `http://127.0.0.1/wiesse-law/api/meetings-events.php`. La clave solo se envía desde PHP y no se expone al navegador.
+Los endpoints devuelven JSON y códigos HTTP para errores de método, validación, sesión e integración. Los códigos más relevantes para el cliente son `400` (solicitud inválida), `401` (sesión requerida), `405` (método no permitido), `409` (cita duplicada) y `502` (error de upstream).
+
+En reuniones/eventos, la interfaz cancela mediante `PATCH` del estado a `cancelado`; no elimina el registro de la API. Configura `MEETINGS_EVENTS_API_KEY` en Calendify y Wiesse & Consultores con el mismo valor. Define `MEETINGS_EVENTS_API_URL` con la URL accesible desde el servidor Calendify; la clave solo se envía desde PHP.
 
 ## Seguridad
 
-- No exponer `.env` públicamente en producción.
-- Cambiar `PASSWORD_LOGIN` antes de desplegar.
-- Usar HTTPS si se despliega fuera de un entorno local.
-- Subir los `.htaccess` de `data/` y `js/`; `.gitignore` tiene las excepciones `!data/.htaccess` y `!js/.htaccess`.
-- Verificar tras desplegar que `data/citas.json` y `js/citas.json` respondan `403`.
-- `php/update_estado_cita.php` exige sesión: sin ella responde `401`.
-- Migrar persistencia JSON a base de datos si habrá múltiples usuarios concurrentes.
-- Validar permisos de escritura de forma explícita en el servidor.
-- Evitar servir backups o archivos temporales dentro del `DocumentRoot`.
+- Mantener `.env` fuera del control de versiones y verificar desde el navegador que no se pueda descargar.
+- Reemplazar las credenciales de ejemplo por valores únicos y robustos; nunca reutilizar credenciales de desarrollo.
+- Usar HTTPS en producción y mantener actualizado PHP y el servidor web.
+- Subir los `.htaccess` de `data/` y `js/`. En Nginx, traducir sus reglas a la configuración del servidor.
+- Verificar que `data/citas.json`, `data/programacion.json` y `js/*.json` no sean accesibles directamente.
+- `php/update_estado_cita.php` y el proxy de reuniones/eventos exigen una sesión válida. Asegurar que todo endpoint que exponga datos personales aplique autenticación en el servidor; un guard del frontend no es un control de acceso.
+- Mantener las claves API solo en PHP y no devolverlas desde `php/app_config.php`.
+- Dar al proceso PHP permiso de escritura solo sobre los datos que lo requieren; no usar `777`.
+- El formulario de citas es público. Añadir limitación de solicitudes y monitoreo en el servidor antes de exponerlo a tráfico no confiable.
+- Migrar a almacenamiento transaccional si se requiere concurrencia, auditoría o recuperación robusta.
+- No guardar backups, volcados ni archivos temporales dentro del `DocumentRoot`.
 
 ## Mantenimiento
 
 - Mantener `data/citas.json` respaldado si se usa como fuente de datos real.
 - Revisar que `resources/login.riv` conserve los nombres de artboard, state machine e inputs si se reemplaza el asset.
 - Si se modifica el bundle del login, actualizar el query string en `login.html` para evitar caché del navegador.
-- Validar sintaxis PHP con `php -l archivo.php` después de tocar endpoints.
-- Validar sintaxis JS con `node --check archivo.js` cuando se editen scripts manualmente.
+- Mantener sincronizados los contratos y las claves de API entre Calendify y Wiesse.
+- Revisar las respuestas y logs de los servicios externos al cambiar sus endpoints.
+
+## Validación local
+
+No hay un runner de pruebas automatizadas ni un paso de compilación configurado. Desde la raíz del proyecto, ejecutar comprobaciones de sintaxis para los archivos modificados:
+
+```bash
+php -l php/save_cita.php
+php -l php/meetings_events_proxy.php
+node --check js/app.js
+node --check js/layout.js
+node --check js/meetings-page.js
+git diff --check
+```
+
+Antes de desplegar, realizar una prueba de humo en Apache: acceso público al calendario, creación de una cita de prueba, login/logout, carga de voluntarios y operaciones autorizadas de reuniones/eventos. Verificar además los códigos de acceso denegado indicados en la sección de seguridad.

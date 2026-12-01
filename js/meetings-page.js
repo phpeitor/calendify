@@ -35,6 +35,20 @@ document.addEventListener('DOMContentLoaded', function () {
     { value: 'publicado', label: 'Publicado' },
     { value: 'cancelado', label: 'Cancelado' }
   ];
+  const statusLabels = {
+    pendiente: 'Pendiente',
+    confirmado: 'Confirmado',
+    cancelado: 'Cancelado',
+    borrador: 'Borrador',
+    publicado: 'Publicado'
+  };
+  const statusBadgeClasses = {
+    pendiente: 'badge-warning',
+    confirmado: 'badge-success',
+    cancelado: 'badge-danger',
+    borrador: 'badge-secondary',
+    publicado: 'badge-primary'
+  };
   let records = [];
 
   function escapeHtml(value) {
@@ -51,6 +65,37 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!value) return '-';
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString('es-PE');
+  }
+
+  function renderStatus(status) {
+    const value = String(status || '').trim();
+    const normalized = value.toLowerCase();
+    const label = statusLabels[normalized] || value || '-';
+    const badgeClass = statusBadgeClasses[normalized] || 'badge-secondary';
+    return `<span class="badge ${badgeClass}">${escapeHtml(label)}</span>`;
+  }
+
+  function isCancelled(status) {
+    return String(status || '').trim().toLowerCase() === 'cancelado';
+  }
+
+  function setImageValue(select, value) {
+    const selectedValue = value || '';
+    const hasOption = Array.from(select.options).some((option) => option.value === selectedValue);
+    if (selectedValue && !hasOption) {
+      const option = document.createElement('option');
+      option.value = selectedValue;
+      option.textContent = `Imagen existente: ${selectedValue}`;
+      option.dataset.currentImage = 'true';
+      select.appendChild(option);
+    }
+    select.value = selectedValue;
+  }
+
+  function clearCurrentImageOptions() {
+    [fields.image, fields.thumbnail].forEach((select) => {
+      select.querySelectorAll('[data-current-image]').forEach((option) => option.remove());
+    });
   }
 
   function filteredRecords() {
@@ -71,24 +116,27 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
-    body.innerHTML = rows.map((record) => `
-      <tr>
-        <td>${escapeHtml(formatDate(record.start_at))}</td>
-        <td>${record.type === 'evento' ? 'Evento' : 'Reunión'}</td>
-        <td>${escapeHtml(record.title || '-')}</td>
-        <td>${escapeHtml(record.location || '-')}</td>
-        <td>${escapeHtml(record.organizer || '-')}</td>
-        <td>${escapeHtml(record.status || '-')}</td>
-        <td class="text-nowrap">
-          <button type="button" class="btn btn-sm btn-outline-primary mr-1" data-action="edit" data-id="${escapeHtml(record.id)}" aria-label="Editar ${escapeHtml(record.title)}">
-            <i class="ri-pencil-line" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(record.id)}" aria-label="Eliminar ${escapeHtml(record.title)}">
-            <i class="ri-delete-bin-line" aria-hidden="true"></i>
-          </button>
-        </td>
-      </tr>
-    `).join('');
+    body.innerHTML = rows.map((record) => {
+      const cancelled = isCancelled(record.status);
+      return `
+        <tr>
+          <td>${escapeHtml(formatDate(record.start_at))}</td>
+          <td>${record.type === 'evento' ? 'Evento' : 'Reunión'}</td>
+          <td>${escapeHtml(record.title || '-')}</td>
+          <td>${escapeHtml(record.location || '-')}</td>
+          <td>${escapeHtml(record.organizer || '-')}</td>
+          <td>${renderStatus(record.status)}</td>
+          <td class="text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-primary mr-1" data-action="edit" data-id="${escapeHtml(record.id)}" aria-label="Editar ${escapeHtml(record.title)}">
+              <i class="ri-pencil-line" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="cancel" data-id="${escapeHtml(record.id)}" aria-label="Cancelar ${escapeHtml(record.title)}" title="${cancelled ? 'Ya cancelado' : 'Cancelar registro'}" ${cancelled ? 'disabled' : ''}>
+              <i class="ri-close-line" aria-hidden="true"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
 
   async function request(method, data, id) {
@@ -136,11 +184,17 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function openForm(record) {
+    clearCurrentImageOptions();
     form.reset();
     fields.id.value = record ? record.id : '';
     typeInput.value = record ? record.type : 'reunion';
     Object.keys(fields).forEach((key) => {
-      if (key !== 'id' && record) fields[key].value = record[key] == null ? '' : record[key];
+      if (key === 'id' || !record) return;
+      if (key === 'image' || key === 'thumbnail') {
+        setImageValue(fields[key], record[key] == null ? '' : String(record[key]));
+      } else {
+        fields[key].value = record[key] == null ? '' : record[key];
+      }
     });
     updateStatuses(record ? record.status : '');
     document.getElementById('meeting-modal-title').textContent = record ? 'Editar registro' : 'Nuevo registro';
@@ -195,18 +249,20 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
+    if (button.dataset.action !== 'cancel' || isCancelled(record.status)) return;
+
     alertify.confirm(
-      'Eliminar registro',
-      `¿Deseas eliminar "${record.title}"? Esta acción no se puede deshacer.`,
+      'Cancelar registro',
+      `¿Deseas cancelar "${record.title}"? El registro se conservará en el archivo.`,
       async function () {
         button.disabled = true;
         try {
-          const result = await request('DELETE', null, record.id);
-          alertify.success(result.message || 'Registro eliminado correctamente.');
+          const result = await request('PATCH', { status: 'cancelado' }, record.id);
+          alertify.success(result.message || 'Registro cancelado correctamente.');
           await loadRecords();
         } catch (error) {
           console.error(error);
-          alertify.error(error.message || 'No se pudo eliminar el registro.');
+          alertify.error(error.message || 'No se pudo cancelar el registro.');
           button.disabled = false;
         }
       },
