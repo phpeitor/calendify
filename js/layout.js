@@ -120,7 +120,12 @@ async function loadSessionUser() {
     const result = await response.json();
     if (!result.authenticated || !result.user) return;
 
-    userNode.innerHTML = `${escapeHtml(result.user)}<i class="las la-angle-down ml-3"></i>`;
+    const storedProfile = localStorage.getItem(`calendify.profile.${encodeURIComponent(result.user)}`);
+    const profile = storedProfile ? JSON.parse(storedProfile) : {};
+    const displayName = profile && typeof profile.displayName === 'string' && profile.displayName.trim()
+      ? profile.displayName.trim()
+      : result.user;
+    userNode.innerHTML = `${escapeHtml(displayName)}<i class="las la-angle-down ml-3"></i>`;
   } catch (error) {
     console.error('No se pudo cargar el usuario de sesion:', error);
   }
@@ -129,7 +134,7 @@ async function loadSessionUser() {
 async function loadLayoutFragments() {
   try {
     const [headerHtml, footerHtml, dialogsHtml] = await Promise.all([
-      fetch('./layout/header.html').then((r) => r.text()),
+      fetch('./layout/header.html', { cache: 'no-store' }).then((r) => r.text()),
       fetch('./layout/footer.html').then((r) => r.text()),
       fetch('./layout/dialog.html').then((r) => r.text())
     ]);
@@ -141,6 +146,7 @@ async function loadLayoutFragments() {
     if (headerContainer) headerContainer.innerHTML = headerHtml;
     if (footerContainer) footerContainer.innerHTML = footerHtml;
     if (dialogsContainer) dialogsContainer.innerHTML = dialogsHtml;
+    document.dispatchEvent(new CustomEvent('calendify:layout-ready'));
 
     const yearNode = document.querySelector('[data-current-year]');
     if (yearNode) {

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <script src="./js/auth-guard.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📅</text></svg>">
+    <title>Calendify | Configuración de cuenta</title>
+    <link rel="stylesheet" href="./css/backend-plugin.min.css">
+    <link rel="stylesheet" href="./css/backend.css">
+    <link rel="stylesheet" href="./css/all.min.css">
+    <link rel="stylesheet" href="./css/line-awesome.min.css">
+    <link rel="stylesheet" href="./css/remixicon.css">
+    <link rel="stylesheet" href="./css/main.css?v=20261201.6">
+  </head>
+  <body class="fixed-top-navbar top-nav">
+    <div id="loading"><div id="loading-center"></div></div>
+    <div class="wrapper">
+      <div id="header-container"></div>
+      <div class="content-page">
+        <div class="container">
+          <div class="row">
+            <div class="col-lg-12 mt-4">
+              <div class="mb-3">
+                <h3>Configuración de cuenta</h3>
+                <p class="text-muted mb-0">Actualiza la información de tu perfil.</p>
+              </div>
+              <div class="card card-block card-stretch">
+                <div class="card-body">
+                  <form id="account-profile-form">
+                    <div class="form-group">
+                      <label for="account-display-name">Nombre para mostrar</label>
+                      <input type="text" class="form-control" id="account-display-name" name="displayName"
+                        maxlength="80" autocomplete="name" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="account-email">Correo electrónico</label>
+                      <input type="email" class="form-control" id="account-email" name="email"
+                        maxlength="254" autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                      <label for="account-phone">Teléfono</label>
+                      <input type="tel" class="form-control" id="account-phone" name="phone"
+                        maxlength="30" autocomplete="tel">
+                    </div>
+                    <p class="small text-muted">
+                      El perfil se guarda en este navegador. No cambia tu usuario ni tu contraseña.
+                    </p>
+                    <div id="account-profile-status" class="small mb-3" role="status" aria-live="polite"></div>
+                    <button type="submit" class="btn btn-primary" id="account-profile-save">
+                      Guardar cambios
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="footer-container"></div>
+    <div id="dialogs-container"></div>
+    <script src="./js/backend-bundle.min.js"></script>
+    <script src="./js/customizer.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/layout.js?v=20261201.3"></script>
+    <script src="./js/app.js?v=20261201.2"></script>
+    <script src="./js/account-settings.js?v=20261201.1"></script>
+  </body>
+</html>

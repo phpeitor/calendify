@@ -64,11 +64,46 @@
   box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.15) !important;
 }
 
-@media (min-width: 1300px) {
-  .iq-top-navbar .iq-navbar-custom .wrapper-menu {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
+.iq-top-navbar .iq-navbar-custom .iq-navbar-logo > .nav-menu-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #465af7 !important;
+}
+
+.dark .iq-top-navbar .iq-navbar-custom .iq-navbar-logo > .nav-menu-toggle {
+  color: #aeb8ff !important;
+}
+
+.nav-menu-toggle .menu-toggle-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 24px;
+}
+
+.nav-menu-toggle .menu-toggle-lines span {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+@media (min-width: 1300px) and (max-width: 1899px) {
+  .iq-top-navbar .iq-navbar-custom .iq-navbar-logo {
+    display: flex !important;
+  }
+
+  .iq-top-navbar .iq-navbar-custom .iq-navbar-logo > a {
+    display: flex !important;
   }
 }
 
@@ -1135,7 +1170,7 @@ Lots taken from Flatly (MIT): https://bootswatch.com/4/flatly/bootstrap.css
   color: inherit;
 }
 
-@media (min-width: 1300px) {
+@media (min-width: 1900px) {
   .iq-menu-horizontal .iq-sidebar-menu .iq-menu > li.active > a::after {
     content: "";
     position: absolute;
@@ -1148,6 +1183,58 @@ Lots taken from Flatly (MIT): https://bootswatch.com/4/flatly/bootstrap.css
   }
 }
 
+@media (max-width: 1899px) {
+  .iq-menu-horizontal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 9;
+    width: 0;
+    height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #fff;
+    opacity: 0;
+    transition: all 0.3s ease-in-out;
+  }
+
+  .iq-menu-horizontal ul.iq-menu {
+    display: block !important;
+    background: #fff;
+  }
+
+  .iq-menu-horizontal .iq-sidebar-menu .iq-menu li a {
+    padding: 15px 20px 15px 30px;
+  }
+
+  .iq-menu-horizontal .iq-sidebar-menu .iq-menu li ul {
+    position: static;
+    box-shadow: none;
+  }
+
+  body.sidebar-main .iq-menu-horizontal {
+    right: auto;
+    width: 260px;
+    opacity: 1;
+  }
+
+  .dark .iq-menu-horizontal,
+  .dark .iq-menu-horizontal ul.iq-menu {
+    background: #27272f;
+  }
+}
+
 .dark .iq-menu-horizontal .iq-sidebar-menu .iq-menu > li.active > a {
   color: #465af7;
+}
+
+.dark .change-mode .custom-switch.custom-switch-icon .custom-control-label::before {
+  background-color: #27272f;
+  border-color: #4b4b55;
+}
+
+.dark .change-mode .custom-switch.custom-switch-icon .switch-icon-left,
+.dark .change-mode .custom-switch.custom-switch-icon .switch-icon-right {
+  color: #eff0f1;
 }
