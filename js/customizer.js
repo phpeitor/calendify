@@ -38,6 +38,10 @@
         }
         changeMode(dark)
     })
+    document.addEventListener('calendify:layout-ready', function () {
+        changeMode(jQuery('body').hasClass('dark') ? 'true' : 'false');
+    });
+
     function changeMode (dark) {
         const body = jQuery('body')
         if (dark === 'true') {

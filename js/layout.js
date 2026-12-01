@@ -141,6 +141,7 @@ async function loadLayoutFragments() {
     if (headerContainer) headerContainer.innerHTML = headerHtml;
     if (footerContainer) footerContainer.innerHTML = footerHtml;
     if (dialogsContainer) dialogsContainer.innerHTML = dialogsHtml;
+    document.dispatchEvent(new CustomEvent('calendify:layout-ready'));
 
     const yearNode = document.querySelector('[data-current-year]');
     if (yearNode) {

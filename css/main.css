@@ -1151,3 +1151,13 @@ Lots taken from Flatly (MIT): https://bootswatch.com/4/flatly/bootstrap.css
 .dark .iq-menu-horizontal .iq-sidebar-menu .iq-menu > li.active > a {
   color: #465af7;
 }
+
+.dark .change-mode .custom-switch.custom-switch-icon .custom-control-label::before {
+  background-color: #27272f;
+  border-color: #4b4b55;
+}
+
+.dark .change-mode .custom-switch.custom-switch-icon .switch-icon-left,
+.dark .change-mode .custom-switch.custom-switch-icon .switch-icon-right {
+  color: #eff0f1;
+}
