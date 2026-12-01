@@ -185,6 +185,13 @@
             jQuery("body").toggleClass("sidebar-main");
         });
 
+        jQuery(document).on('click', '.nav-menu-toggle', function() {
+            const isOpen = jQuery('body').hasClass('sidebar-main');
+            jQuery(this)
+                .attr('aria-expanded', String(isOpen))
+                .attr('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
+        });
+
 
         /*---------------------------------------------------------------------
         user toggle
