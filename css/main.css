@@ -97,6 +97,50 @@
   background: currentColor;
 }
 
+.wiesse-image-frame.has-logo-mask::after {
+  position: absolute;
+  inset: 10px 12px;
+  z-index: 2;
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  animation: wiesse-logo-light-sweep 3.6s ease-in-out 0.8s infinite;
+  background: linear-gradient(110deg, transparent 38%, rgba(64, 64, 126, .45) 46%, #a68437 50%, #f5de9c 52%, #a68437 55%, transparent 64%) 100% 0 / 220% 100% no-repeat;
+  -webkit-mask: var(--wiesse-logo-mask) center / contain no-repeat;
+  mask: var(--wiesse-logo-mask) center / contain no-repeat;
+}
+
+.wiesse-image-frame.has-logo-mask:hover::after,
+.wiesse-image-frame.has-logo-mask:focus-within::after {
+  animation: wiesse-logo-light-sweep 1.2s ease-in-out;
+}
+
+@keyframes wiesse-logo-light-sweep {
+  0% {
+    background-position: 100% 0;
+    opacity: 0;
+  }
+  15%, 85% {
+    opacity: 1;
+  }
+  100% {
+    background-position: -100% 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wiesse-image-frame.has-logo-mask::after {
+    animation: none;
+  }
+
+  .wiesse-image-frame.has-logo-mask:hover::after,
+  .wiesse-image-frame.has-logo-mask:focus-within::after {
+    background-position: 50% 0;
+    opacity: .6;
+  }
+}
+
 @media (min-width: 1300px) and (max-width: 1899px) {
   .iq-top-navbar .iq-navbar-custom .iq-navbar-logo {
     display: flex !important;

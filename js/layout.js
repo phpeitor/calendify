@@ -77,6 +77,11 @@ async function loadWiesseStaffConfig() {
   if (logoUrl) {
     document.querySelectorAll('[data-wiesse-logo]').forEach((image) => {
       image.src = logoUrl.href;
+      const frame = image.closest('.wiesse-image-frame');
+      if (frame) {
+        frame.style.setProperty('--wiesse-logo-mask', `url("${logoUrl.href}")`);
+        frame.classList.add('has-logo-mask');
+      }
       image.hidden = false;
     });
   }
