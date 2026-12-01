@@ -116,7 +116,13 @@ PASSWORD_LOGIN="cambiar-en-produccion"
 
 RECAPTCHA_SITE_KEY="site-key-publica"
 RECAPTCHA_SECRET="secret-key-privada"
+
+WIESSE_STAFF_PAGE_URL="https://tu-dominio.com/index.html#equipo"
+WIESSE_STAFF_IMAGE_BASE_URL="https://tu-dominio.com/images"
+WIESSE_STAFF_LOGO_URL="https://tu-dominio.com/images/logo.png"
 ```
+
+En `.env`, `WIESSE_STAFF_PAGE_URL` configura el enlace a la sección del staff, `WIESSE_STAFF_IMAGE_BASE_URL` la carpeta pública de sus fotos y `WIESSE_STAFF_LOGO_URL` la URL completa del logo usado en la tarjeta de inicio. En cPanel, reemplaza `tu-dominio.com` por el dominio y la ruta donde publiques Wiesse & Consultores. Estos valores se exponen al navegador desde `php/app_config.php` y no deben contener secretos.
 
 ## Ejecución Local
 

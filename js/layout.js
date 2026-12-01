@@ -44,6 +44,44 @@ function escapeHtml(value) {
     .replace(/'/g, '&#039;');
 }
 
+async function loadWiesseStaffConfig() {
+  const response = await fetch('./php/app_config.php', { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`No se pudo cargar la configuración pública (${response.status}).`);
+  }
+
+  const config = await response.json();
+  const pageUrlValue = String(config.WIESSE_STAFF_PAGE_URL || '').trim();
+  const imageBaseUrlValue = String(config.WIESSE_STAFF_IMAGE_BASE_URL || '').trim();
+  const logoUrlValue = String(config.WIESSE_STAFF_LOGO_URL || '').trim();
+  if (!pageUrlValue || !imageBaseUrlValue || (document.querySelector('[data-wiesse-logo]') && !logoUrlValue)) {
+    throw new Error('Configura WIESSE_STAFF_PAGE_URL, WIESSE_STAFF_IMAGE_BASE_URL y WIESSE_STAFF_LOGO_URL en .env.');
+  }
+
+  const pageUrl = new URL(pageUrlValue, window.location.href);
+  const imageBaseUrl = new URL(imageBaseUrlValue, window.location.href);
+  const logoUrl = logoUrlValue ? new URL(logoUrlValue, window.location.href) : null;
+  if (!['http:', 'https:'].includes(pageUrl.protocol) || !['http:', 'https:'].includes(imageBaseUrl.protocol) ||
+      (logoUrl && !['http:', 'https:'].includes(logoUrl.protocol))) {
+    throw new Error('Las URLs públicas del staff deben usar HTTP o HTTPS.');
+  }
+  if (!imageBaseUrl.pathname.endsWith('/')) imageBaseUrl.pathname += '/';
+
+  document.querySelectorAll('[data-wiesse-staff-link]').forEach((link) => {
+    link.href = pageUrl.href;
+  });
+  document.querySelectorAll('[data-wiesse-staff-image]').forEach((image) => {
+    image.src = new URL(image.dataset.wiesseStaffImage, imageBaseUrl).href;
+    image.hidden = false;
+  });
+  if (logoUrl) {
+    document.querySelectorAll('[data-wiesse-logo]').forEach((image) => {
+      image.src = logoUrl.href;
+      image.hidden = false;
+    });
+  }
+}
+
 function isPublicIndexPage() {
   const page = window.location.pathname.split('/').pop() || 'index.html';
   return page === '' || page === 'index.html';
@@ -114,6 +152,9 @@ async function loadLayoutFragments() {
     hideSessionMenuOnPublicPage();
     bindLogout();
     loadSessionUser();
+    loadWiesseStaffConfig().catch((error) => {
+      console.error('No se pudo configurar el enlace o las imágenes del staff:', error);
+    });
   } catch (error) {
     console.error('No se pudieron cargar los fragmentos de layout:', error);
   }
