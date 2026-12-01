@@ -34,11 +34,15 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function toUtcRangeStart(dateStr) {
-    return `${dateStr}T00:00:00+00:00`;
+    const date = new Date(`${dateStr}T00:00:00`);
+    return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
   }
 
   function toUtcRangeEnd(dateStr) {
-    return `${dateStr}T00:00:00+00:00`;
+    const date = new Date(`${dateStr}T00:00:00`);
+    date.setDate(date.getDate() + 1);
+    date.setSeconds(date.getSeconds() - 1);
+    return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
   }
 
   function escapeHtml(value) {
@@ -120,7 +124,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.jQuery && $.fn.daterangepicker && $(dateRange).data('daterangepicker')) {
       const picker = $(dateRange).data('daterangepicker');
       since = picker.startDate.format('YYYY-MM-DD');
-      until = picker.endDate.clone().add(1, 'day').format('YYYY-MM-DD');
+      until = picker.endDate.format('YYYY-MM-DD');
     } else {
       const parts = (dateRange.value || '').split(' - ');
       since = parts[0] || '';
@@ -163,7 +167,7 @@ document.addEventListener('DOMContentLoaded', function () {
   defaultUntil.setHours(0, 0, 0, 0);
 
   const defaultSince = new Date(defaultUntil);
-  defaultSince.setDate(defaultSince.getDate() - 30);
+  defaultSince.setDate(defaultSince.getDate() - 90);
 
   if (window.jQuery && $.fn.daterangepicker && window.moment) {
     $(dateRange).daterangepicker({

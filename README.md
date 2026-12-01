@@ -16,6 +16,7 @@
 - Consulta de DNI usando endpoints configurables desde `.env`.
 - Persistencia de citas en `data/citas.json`, servida por `php/get_data.php`.
 - Tabla administrativa de citas con DataTables.
+- Administración CRUD de reuniones y eventos conectada a Wiesse & Consultores.
 - Cambio de estado de citas: `Enviado`, `Confirmado`, `Anulado`.
 - Confirmación modal para acciones sensibles.
 - Comentarios truncados en tabla con tooltip de contenido completo.
@@ -48,6 +49,7 @@ calendify/
 ├── phones.html                 # Página privada de teléfonos
 ├── users.html                  # Página privada de usuarios
 ├── volunteers.html             # Página privada de voluntarios
+├── meetings.html               # CRUD privado de reuniones y eventos
 ├── css/
 │   ├── backend.css
 │   ├── backend-plugin.min.css
@@ -63,6 +65,7 @@ calendify/
 │   ├── phones-page.js          # Agrupación de teléfonos por DNI
 │   ├── users-page.js           # Búsqueda de usuarios por DNI
 │   ├── volunteers-page.js      # Tabla y filtro de voluntarios
+│   ├── meetings-page.js        # CRUD de reuniones y eventos
 │   └── .htaccess               # Bloquea cualquier *.json dentro de js/
 ├── data/
 │   ├── citas.json              # Persistencia de citas (403 directo)
@@ -78,6 +81,7 @@ calendify/
 │   ├── auth_logout.php
 │   ├── env.php
 │   ├── get_data.php            # Lectura de JSON con sesión/saneo
+│   ├── meetings_events_proxy.php # Proxy autenticado a la API de Wiesse
 │   ├── save_cita.php
 │   └── update_estado_cita.php
 ├── resources/
@@ -156,6 +160,7 @@ Páginas privadas:
 - `phones.html`
 - `users.html`
 - `volunteers.html`
+- `meetings.html`
 
 Página pública:
 
@@ -222,12 +227,14 @@ Campos principales:
 GET  php/get_data.php?file=citas|programacion
 POST php/save_cita.php
 POST php/update_estado_cita.php   (requiere sesión)
+GET/POST/PUT/PATCH/DELETE php/meetings_events_proxy.php (requiere sesión y clave API)
 POST php/auth_login.php
 GET  php/auth_check.php
 POST php/auth_logout.php
 ```
 
 Los endpoints responden JSON y usan códigos HTTP convencionales para errores de validación, autenticación o escritura.
+Configura `MEETINGS_EVENTS_API_KEY` en los archivos `.env` de Calendify y Wiesse & Consultores con el mismo valor. Opcionalmente, define `MEETINGS_EVENTS_API_URL`; por defecto apunta a `http://127.0.0.1/wiesse-law/api/meetings-events.php`. La clave solo se envía desde PHP y no se expone al navegador.
 
 ## Seguridad
 

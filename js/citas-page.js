@@ -72,6 +72,7 @@ document.addEventListener('DOMContentLoaded', async function () {
           <td colspan="11" class="text-center py-4">No hay citas para el rango seleccionado.</td>
         </tr>
       `;
+      return;
     } else {
       body.innerHTML = citas.map((cita) => `
         <tr>
@@ -159,14 +160,17 @@ document.addEventListener('DOMContentLoaded', async function () {
     const json = await res.json();
     const citas = Array.isArray(json.events) ? json.events : [];
 
-    const defaultStart = getDateThirtyDaysAgo();
-    const defaultEnd = getToday();
+    const citaDates = citas
+      .map((cita) => (cita.fecha_cita || '').slice(0, 10))
+      .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))
+      .sort();
+    const defaultStart = citaDates[0] || getDateThirtyDaysAgo();
+    const defaultEnd = citaDates[citaDates.length - 1] || getToday();
 
     if (window.jQuery && $.fn.daterangepicker && window.moment) {
       $(dateRange).daterangepicker({
         startDate: moment(defaultStart),
         endDate: moment(defaultEnd),
-        maxDate: moment(defaultEnd),
         autoUpdateInput: true,
         locale: {
           format: 'YYYY-MM-DD',

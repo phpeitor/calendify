@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <script src="./js/auth-guard.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📅</text></svg>" />
+    <title>Calendify | Reuniones y eventos</title>
+    <link rel="stylesheet" href="./css/backend-plugin.min.css">
+    <link rel="stylesheet" href="./css/backend.css">
+    <link rel="stylesheet" href="./css/all.min.css">
+    <link rel="stylesheet" href="./css/line-awesome.min.css">
+    <link rel="stylesheet" href="./css/remixicon.css">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/alertify.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/themes/default.min.css">
+  </head>
+  <body class="fixed-top-navbar top-nav">
+    <div id="loading">
+      <div id="loading-center"></div>
+    </div>
+    <div class="wrapper">
+      <div id="header-container"></div>
+      <div class="content-page">
+        <div class="container">
+          <div class="row">
+            <div class="col-lg-12 mt-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between my-schedule mb-3">
+                <h3>Reuniones y eventos</h3>
+                <button type="button" class="btn btn-primary" id="meeting-create">
+                  <i class="ri-add-line pr-2" aria-hidden="true"></i>Nuevo registro
+                </button>
+              </div>
+              <div class="card card-block card-stretch mb-3">
+                <div class="card-body">
+                  <div class="row align-items-end">
+                    <div class="col-md-5 mb-3 mb-md-0">
+                      <label for="meetings-search">Buscar</label>
+                      <input type="search" class="form-control" id="meetings-search" placeholder="Título, lugar u organizador">
+                    </div>
+                    <div class="col-md-3 mb-3 mb-md-0">
+                      <label for="meetings-type-filter">Tipo</label>
+                      <select class="form-control" id="meetings-type-filter">
+                        <option value="">Todos</option>
+                        <option value="reunion">Reuniones</option>
+                        <option value="evento">Eventos</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <button type="button" class="btn btn-outline-primary btn-block" id="meetings-refresh">
+                        <i class="ri-refresh-line pr-2" aria-hidden="true"></i>Actualizar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="card card-block card-stretch">
+                <div class="card-body">
+                  <div class="table-responsive data-table">
+                    <table class="table" id="meetings-table" style="width: 100%;">
+                      <thead>
+                        <tr>
+                          <th>Fecha y hora</th>
+                          <th>Tipo</th>
+                          <th>Título</th>
+                          <th>Lugar</th>
+                          <th>Organizador</th>
+                          <th>Estado</th>
+                          <th>Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody id="meetings-table-body">
+                        <tr><td class="text-center py-4" colspan="7">Cargando registros...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="meeting-modal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="meeting-modal-title" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+          <form id="meeting-form">
+            <div class="modal-header">
+              <h5 class="modal-title" id="meeting-modal-title">Nuevo registro</h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" id="meeting-id">
+              <div class="form-row">
+                <div class="form-group col-md-4">
+                  <label for="meeting-type">Tipo *</label>
+                  <select class="form-control" id="meeting-type" required>
+                    <option value="reunion">Reunión</option>
+                    <option value="evento">Evento</option>
+                  </select>
+                </div>
+                <div class="form-group col-md-8">
+                  <label for="meeting-title">Título *</label>
+                  <input class="form-control" id="meeting-title" maxlength="160" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="meeting-description">Descripción</label>
+                <textarea class="form-control" id="meeting-description" rows="3" maxlength="5000"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="meeting-start">Inicio *</label>
+                  <input type="datetime-local" class="form-control" id="meeting-start" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="meeting-end">Fin</label>
+                  <input type="datetime-local" class="form-control" id="meeting-end">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="meeting-location">Lugar</label>
+                  <input class="form-control" id="meeting-location" maxlength="255">
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="meeting-organizer">Organizador</label>
+                  <input class="form-control" id="meeting-organizer" maxlength="160">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-4">
+                  <label for="meeting-contact-name">Nombre de contacto</label>
+                  <input class="form-control" id="meeting-contact-name" maxlength="160">
+                </div>
+                <div class="form-group col-md-4">
+                  <label for="meeting-contact-email">Correo de contacto</label>
+                  <input type="email" class="form-control" id="meeting-contact-email" maxlength="254">
+                </div>
+                <div class="form-group col-md-4">
+                  <label for="meeting-contact-phone">Teléfono de contacto</label>
+                  <input class="form-control" id="meeting-contact-phone" maxlength="20">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="meeting-image">Imagen</label>
+                  <input class="form-control" id="meeting-image" maxlength="500">
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="meeting-thumbnail">Miniatura</label>
+                  <input class="form-control" id="meeting-thumbnail" maxlength="500">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-4">
+                  <label for="meeting-photos">Fotos</label>
+                  <input type="number" class="form-control" id="meeting-photos" min="0" max="9999" value="0">
+                </div>
+                <div class="form-group col-md-4">
+                  <label for="meeting-videos">Videos</label>
+                  <input type="number" class="form-control" id="meeting-videos" min="0" max="9999" value="0">
+                </div>
+                <div class="form-group col-md-4">
+                  <label for="meeting-status">Estado</label>
+                  <select class="form-control" id="meeting-status"></select>
+                </div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary" id="meeting-save">Guardar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="footer-container"></div>
+    <div id="dialogs-container"></div>
+    <script src="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/alertify.min.js"></script>
+    <script src="./js/backend-bundle.min.js"></script>
+    <script src="./js/customizer.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/layout.js"></script>
+    <script src="./js/app.js"></script>
+    <script src="./js/meetings-page.js"></script>
+  </body>
+</html>
