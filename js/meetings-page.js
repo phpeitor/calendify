@@ -1,0 +1,218 @@
+document.addEventListener('DOMContentLoaded', function () {
+  const body = document.getElementById('meetings-table-body');
+  const form = document.getElementById('meeting-form');
+  const modal = document.getElementById('meeting-modal');
+  const search = document.getElementById('meetings-search');
+  const typeFilter = document.getElementById('meetings-type-filter');
+  const typeInput = document.getElementById('meeting-type');
+  const statusInput = document.getElementById('meeting-status');
+
+  if (!body || !form || !modal || !search || !typeFilter || !typeInput || !statusInput) return;
+
+  const fields = {
+    id: document.getElementById('meeting-id'),
+    title: document.getElementById('meeting-title'),
+    description: document.getElementById('meeting-description'),
+    start_at: document.getElementById('meeting-start'),
+    end_at: document.getElementById('meeting-end'),
+    location: document.getElementById('meeting-location'),
+    organizer: document.getElementById('meeting-organizer'),
+    contact_name: document.getElementById('meeting-contact-name'),
+    contact_email: document.getElementById('meeting-contact-email'),
+    contact_phone: document.getElementById('meeting-contact-phone'),
+    image: document.getElementById('meeting-image'),
+    thumbnail: document.getElementById('meeting-thumbnail'),
+    photos: document.getElementById('meeting-photos'),
+    videos: document.getElementById('meeting-videos')
+  };
+  const meetingStatuses = [
+    { value: 'pendiente', label: 'Pendiente' },
+    { value: 'confirmado', label: 'Confirmado' },
+    { value: 'cancelado', label: 'Cancelado' }
+  ];
+  const eventStatuses = [
+    { value: 'borrador', label: 'Borrador' },
+    { value: 'publicado', label: 'Publicado' },
+    { value: 'cancelado', label: 'Cancelado' }
+  ];
+  let records = [];
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>'"]/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
+    }[character]));
+  }
+
+  function setMessage(message) {
+    body.innerHTML = `<tr><td class="text-center py-4" colspan="7">${escapeHtml(message)}</td></tr>`;
+  }
+
+  function formatDate(value) {
+    if (!value) return '-';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString('es-PE');
+  }
+
+  function filteredRecords() {
+    const query = search.value.trim().toLocaleLowerCase();
+    const selectedType = typeFilter.value;
+    return records.filter((record) => {
+      if (selectedType && record.type !== selectedType) return false;
+      const text = [record.title, record.location, record.organizer, record.status]
+        .join(' ').toLocaleLowerCase();
+      return !query || text.includes(query);
+    });
+  }
+
+  function render() {
+    const rows = filteredRecords();
+    if (!rows.length) {
+      setMessage(records.length ? 'No hay registros que coincidan con la búsqueda.' : 'No hay reuniones ni eventos registrados.');
+      return;
+    }
+
+    body.innerHTML = rows.map((record) => `
+      <tr>
+        <td>${escapeHtml(formatDate(record.start_at))}</td>
+        <td>${record.type === 'evento' ? 'Evento' : 'Reunión'}</td>
+        <td>${escapeHtml(record.title || '-')}</td>
+        <td>${escapeHtml(record.location || '-')}</td>
+        <td>${escapeHtml(record.organizer || '-')}</td>
+        <td>${escapeHtml(record.status || '-')}</td>
+        <td class="text-nowrap">
+          <button type="button" class="btn btn-sm btn-outline-primary mr-1" data-action="edit" data-id="${escapeHtml(record.id)}" aria-label="Editar ${escapeHtml(record.title)}">
+            <i class="ri-pencil-line" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(record.id)}" aria-label="Eliminar ${escapeHtml(record.title)}">
+            <i class="ri-delete-bin-line" aria-hidden="true"></i>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function request(method, data, id) {
+    const url = new URL('./php/meetings_events_proxy.php', window.location.href);
+    if (id) url.searchParams.set('id', id);
+    const options = { method, cache: 'no-store', credentials: 'same-origin', headers: {} };
+    if (data) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(url, options);
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error('El servidor devolvió una respuesta inválida.');
+    }
+    if (!response.ok) throw new Error(result.error || result.message || 'No se pudo completar la operación.');
+    return result;
+  }
+
+  async function loadRecords() {
+    setMessage('Cargando registros...');
+    try {
+      const result = await request('GET');
+      if (!Array.isArray(result.data)) throw new Error('La respuesta del servidor no contiene una lista de registros.');
+      records = result.data;
+      render();
+    } catch (error) {
+      console.error(error);
+      setMessage(error.message || 'No se pudieron cargar los registros.');
+      alertify.error(error.message || 'No se pudieron cargar los registros.');
+    }
+  }
+
+  function updateStatuses(selected) {
+    const statuses = typeInput.value === 'evento' ? eventStatuses : meetingStatuses;
+    statusInput.innerHTML = statuses.map((status) =>
+      `<option value="${status.value}">${status.label}</option>`
+    ).join('');
+    if (selected && statuses.some((status) => status.value === selected)) {
+      statusInput.value = selected;
+    }
+  }
+
+  function openForm(record) {
+    form.reset();
+    fields.id.value = record ? record.id : '';
+    typeInput.value = record ? record.type : 'reunion';
+    Object.keys(fields).forEach((key) => {
+      if (key !== 'id' && record) fields[key].value = record[key] == null ? '' : record[key];
+    });
+    updateStatuses(record ? record.status : '');
+    document.getElementById('meeting-modal-title').textContent = record ? 'Editar registro' : 'Nuevo registro';
+    window.jQuery(modal).modal('show');
+  }
+
+  function buildPayload() {
+    const payload = {
+      type: typeInput.value,
+      status: statusInput.value
+    };
+    Object.keys(fields).forEach((key) => {
+      if (key === 'id') return;
+      const value = fields[key].value.trim();
+      payload[key] = ['photos', 'videos'].includes(key) ? Number(value || 0) : value;
+    });
+    return payload;
+  }
+
+  document.getElementById('meeting-create').addEventListener('click', () => openForm(null));
+  document.getElementById('meetings-refresh').addEventListener('click', loadRecords);
+  search.addEventListener('input', render);
+  typeFilter.addEventListener('change', render);
+  typeInput.addEventListener('change', () => updateStatuses(''));
+
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const id = fields.id.value;
+    const saveButton = document.getElementById('meeting-save');
+    saveButton.disabled = true;
+    try {
+      const result = await request(id ? 'PUT' : 'POST', buildPayload(), id);
+      window.jQuery(modal).modal('hide');
+      alertify.success(result.message || 'Registro guardado correctamente.');
+      await loadRecords();
+    } catch (error) {
+      console.error(error);
+      alertify.error(error.message || 'No se pudo guardar el registro.');
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  body.addEventListener('click', async function (event) {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const record = records.find((item) => String(item.id) === button.dataset.id);
+    if (!record) return;
+
+    if (button.dataset.action === 'edit') {
+      openForm(record);
+      return;
+    }
+
+    alertify.confirm(
+      'Eliminar registro',
+      `¿Deseas eliminar "${record.title}"? Esta acción no se puede deshacer.`,
+      async function () {
+        button.disabled = true;
+        try {
+          const result = await request('DELETE', null, record.id);
+          alertify.success(result.message || 'Registro eliminado correctamente.');
+          await loadRecords();
+        } catch (error) {
+          console.error(error);
+          alertify.error(error.message || 'No se pudo eliminar el registro.');
+          button.disabled = false;
+        }
+      },
+      function () {}
+    );
+  });
+
+  loadRecords();
+});
