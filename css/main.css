@@ -24,6 +24,10 @@
   height: auto;
 }
 
+.dark .wiesse-image-frame img {
+  filter: brightness(0) invert(1);
+}
+
 .wiesse-meta {
   text-align: left;
 }
