@@ -13,9 +13,24 @@ document.addEventListener('DOMContentLoaded', function () {
   const videoGroup = document.getElementById('blog-video-group');
   const assetsStatus = document.getElementById('blog-assets-status');
   const assetsRefreshButton = document.getElementById('blog-assets-refresh');
+  const imageSelect = document.getElementById('blog-image');
+  const imagePreview = document.getElementById('blog-image-preview');
+  const imagePreviewImage = document.getElementById('blog-image-preview-image');
+  const imagePreviewName = document.getElementById('blog-image-preview-name');
+  const videoSelect = document.getElementById('blog-video');
+  const videoPreview = document.getElementById('blog-video-preview');
+  const videoPreviewPlayer = document.getElementById('blog-video-preview-player');
+  const videoPreviewName = document.getElementById('blog-video-preview-name');
+  const authorImageSelect = document.getElementById('blog-author-image');
+  const authorImagePreview = document.getElementById('blog-author-image-preview');
+  const authorImagePreviewImage = document.getElementById('blog-author-image-preview-image');
+  const authorImagePreviewName = document.getElementById('blog-author-image-preview-name');
 
   if (!tableBody || !search || !status || !refreshButton || !createButton || !modal || !form || !saveButton || !modalTitle ||
-      !typeInput || !imageGroup || !videoGroup || !assetsStatus || !assetsRefreshButton) {
+      !typeInput || !imageGroup || !videoGroup || !assetsStatus || !assetsRefreshButton ||
+      !imageSelect || !imagePreview || !imagePreviewImage || !imagePreviewName || !videoSelect || !videoPreview ||
+      !videoPreviewPlayer || !videoPreviewName || !authorImageSelect || !authorImagePreview ||
+      !authorImagePreviewImage || !authorImagePreviewName) {
     return;
   }
 
@@ -24,6 +39,8 @@ document.addEventListener('DOMContentLoaded', function () {
   let saving = false;
   let assetsLoaded = false;
   let assetsPromise = null;
+  let imageAssets = [];
+  let videoAssets = [];
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -90,6 +107,53 @@ document.addEventListener('DOMContentLoaded', function () {
     const isVideo = typeInput.value === 'video';
     imageGroup.classList.toggle('d-none', isVideo);
     videoGroup.classList.toggle('d-none', !isVideo);
+    updateAssetPreviews();
+  }
+
+  function findAsset(assets, path) {
+    return assets.find((asset) => asset.path === path);
+  }
+
+  function updateImagePreview(asset, container, image, name) {
+    if (!asset || typeof asset.preview_url !== 'string') {
+      container.hidden = true;
+      image.removeAttribute('src');
+      name.textContent = '';
+      return;
+    }
+
+    name.textContent = asset.name;
+    container.hidden = false;
+    image.onerror = () => {
+      container.hidden = true;
+    };
+    image.src = asset.preview_url;
+  }
+
+  function updateAssetPreviews() {
+    const imageAsset = imageGroup.classList.contains('d-none') ? null : findAsset(imageAssets, imageSelect.value);
+    updateImagePreview(imageAsset, imagePreview, imagePreviewImage, imagePreviewName);
+
+    const authorImageAsset = findAsset(imageAssets, authorImageSelect.value);
+    updateImagePreview(authorImageAsset, authorImagePreview, authorImagePreviewImage, authorImagePreviewName);
+
+    const selectedVideo = videoGroup.classList.contains('d-none') ? null : findAsset(videoAssets, videoSelect.value);
+    if (!selectedVideo || typeof selectedVideo.preview_url !== 'string') {
+      videoPreview.hidden = true;
+      videoPreviewName.textContent = '';
+      videoPreviewPlayer.pause();
+      videoPreviewPlayer.removeAttribute('src');
+      videoPreviewPlayer.load();
+      return;
+    }
+
+    videoPreviewName.textContent = selectedVideo.name;
+    videoPreview.hidden = false;
+    videoPreviewPlayer.onerror = () => {
+      videoPreview.hidden = true;
+    };
+    videoPreviewPlayer.src = selectedVideo.preview_url;
+    videoPreviewPlayer.load();
   }
 
   function setFormValues(post) {
@@ -205,9 +269,12 @@ document.addEventListener('DOMContentLoaded', function () {
           throw new Error('La API no devolvió las listas de recursos esperadas.');
         }
 
+        imageAssets = result.data.images;
+        videoAssets = result.data.videos;
         setAssetOptions(form.elements.namedItem('image'), result.data.images, 'Sin imagen');
         setAssetOptions(form.elements.namedItem('author_image'), result.data.images, 'Sin imagen');
         setAssetOptions(form.elements.namedItem('video'), result.data.videos, 'Sin video');
+        updateAssetPreviews();
         assetsLoaded = true;
         assetsStatus.textContent = `${result.data.images.length} imágenes y ${result.data.videos.length} videos disponibles.`;
         return true;
@@ -309,6 +376,9 @@ document.addEventListener('DOMContentLoaded', function () {
   refreshButton.addEventListener('click', loadPosts);
   createButton.addEventListener('click', () => openModal(null));
   typeInput.addEventListener('change', updateAssetVisibility);
+  imageSelect.addEventListener('change', updateAssetPreviews);
+  videoSelect.addEventListener('change', updateAssetPreviews);
+  authorImageSelect.addEventListener('change', updateAssetPreviews);
   assetsRefreshButton.addEventListener('click', () => {
     assetsLoaded = false;
     loadAssets(true);

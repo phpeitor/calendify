@@ -34,6 +34,13 @@ if ($apiUrl === '' || !is_array($urlParts) || !in_array($urlParts['scheme'] ?? '
   echo json_encode(['ok' => false, 'error' => 'BLOG_POSTS_API_URL no es una URL válida']);
   exit;
 }
+$sitePath = str_replace('\\', '/', dirname(dirname(str_replace('\\', '/', (string)($urlParts['path'] ?? '/')))));
+$sitePath = ($sitePath === '.' || $sitePath === '/') ? '' : '/' . trim($sitePath, '/');
+$assetBaseUrl = $urlParts['scheme'] . '://' . $urlParts['host'];
+if (isset($urlParts['port'])) {
+  $assetBaseUrl .= ':' . $urlParts['port'];
+}
+$assetBaseUrl .= $sitePath;
 if ($apiKey === '') {
   http_response_code(500);
   echo json_encode(['ok' => false, 'error' => 'BLOG_POSTS_API_KEY no configurado']);
@@ -132,6 +139,20 @@ if (!is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
     'upstream_status' => $httpCode
   ]);
   exit;
+}
+
+if ($method === 'GET' && isset($_GET['assets']) && isset($decoded['data']) && is_array($decoded['data'])) {
+  foreach (['images' => './images/', 'videos' => './resources/'] as $type => $prefix) {
+    if (!isset($decoded['data'][$type]) || !is_array($decoded['data'][$type])) {
+      continue;
+    }
+    foreach ($decoded['data'][$type] as &$asset) {
+      if (is_array($asset) && isset($asset['path']) && is_string($asset['path']) && strpos($asset['path'], $prefix) === 0) {
+        $asset['preview_url'] = rtrim($assetBaseUrl, '/') . '/' . substr($asset['path'], 2);
+      }
+    }
+    unset($asset);
+  }
 }
 
 http_response_code($httpCode >= 400 ? $httpCode : 200);
