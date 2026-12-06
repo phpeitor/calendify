@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <script src="./js/auth-guard.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📅</text></svg>">
+    <title>Calendify | Blog</title>
+    <link rel="stylesheet" href="./css/backend-plugin.min.css">
+    <link rel="stylesheet" href="./css/backend.css">
+    <link rel="stylesheet" href="./css/all.min.css">
+    <link rel="stylesheet" href="./css/line-awesome.min.css">
+    <link rel="stylesheet" href="./css/remixicon.css">
+    <link rel="stylesheet" href="./css/main.css?v=20261201.9">
+  </head>
+  <body class="fixed-top-navbar top-nav">
+    <div id="loading"><div id="loading-center"></div></div>
+    <div class="wrapper">
+      <div id="header-container"></div>
+      <div class="content-page">
+        <div class="container">
+          <div class="row">
+            <div class="col-lg-12 mt-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between my-schedule mb-3">
+                <h3>Publicaciones del blog</h3>
+                <div>
+                  <button type="button" class="btn btn-outline-primary mr-2" id="blog-refresh">
+                    <i class="ri-refresh-line pr-2" aria-hidden="true"></i>Actualizar
+                  </button>
+                  <button type="button" class="btn btn-primary" id="blog-create">
+                    <i class="ri-add-line pr-2" aria-hidden="true"></i>Nueva publicación
+                  </button>
+                </div>
+              </div>
+              <div class="card card-block card-stretch mb-3">
+                <div class="card-body">
+                  <label for="blog-search">Buscar por título, categoría, tipo o autor</label>
+                  <input type="search" class="form-control" id="blog-search" placeholder="Buscar publicaciones">
+                  <div class="small text-muted mt-2" id="blog-status" aria-live="polite"></div>
+                </div>
+              </div>
+              <div class="card card-block card-stretch">
+                <div class="card-body">
+                  <div class="table-responsive">
+                    <table class="table" style="width: 100%;">
+                      <thead>
+                        <tr>
+                          <th>Título</th>
+                          <th>Tipo</th>
+                          <th>Categoría</th>
+                          <th>Publicación</th>
+                          <th>Estado</th>
+                          <th>Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody id="blog-table-body">
+                        <tr><td class="text-center py-4" colspan="6">Cargando publicaciones...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="blog-post-modal" tabindex="-1" role="dialog" aria-labelledby="blog-post-modal-title" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <form id="blog-post-form">
+            <div class="modal-header">
+              <h5 class="modal-title" id="blog-post-modal-title">Nueva publicación</h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" name="id">
+              <input type="hidden" name="comments" value="0">
+              <div class="form-row">
+                <div class="form-group col-md-8">
+                  <label for="blog-title">Título</label>
+                  <input type="text" class="form-control" id="blog-title" name="title" maxlength="180" required>
+                </div>
+                <div class="form-group col-md-4">
+                  <label for="blog-type">Tipo</label>
+                  <select class="form-control" id="blog-type" name="type" required>
+                    <option value="article">Artículo</option>
+                    <option value="video">Video</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="blog-category">Categoría</label>
+                  <input type="text" class="form-control" id="blog-category" name="category" maxlength="80" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="blog-category-class">Estilo de categoría</label>
+                  <select class="form-control" id="blog-category-class" name="category_class" required>
+                    <option value="c1">Estilo 1</option>
+                    <option value="c2">Estilo 2</option>
+                    <option value="c3">Estilo 3</option>
+                    <option value="c4">Estilo 4</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="blog-description">Descripción</label>
+                <textarea class="form-control" id="blog-description" name="description" rows="3" maxlength="5000"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="blog-published-at">Fecha de publicación</label>
+                  <input type="datetime-local" class="form-control" id="blog-published-at" name="published_at" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="blog-status-select">Estado</label>
+                  <select class="form-control" id="blog-status-select" name="status" required>
+                    <option value="borrador">Borrador</option>
+                    <option value="publicado">Publicado</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6" id="blog-image-group">
+                  <label for="blog-image">Imagen</label>
+                  <select class="form-control" id="blog-image" name="image">
+                    <option value="">Sin imagen</option>
+                  </select>
+                </div>
+                <div class="form-group col-md-6" id="blog-video-group">
+                  <label for="blog-video">Video</label>
+                  <select class="form-control" id="blog-video" name="video">
+                    <option value="">Sin video</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="blog-author">Autor</label>
+                  <input type="text" class="form-control" id="blog-author" name="author" maxlength="120" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="blog-author-image">Imagen del autor</label>
+                  <select class="form-control" id="blog-author-image" name="author_image">
+                    <option value="">Sin imagen</option>
+                  </select>
+                </div>
+              </div>
+              <div class="d-flex align-items-center justify-content-between">
+                <small class="text-muted" id="blog-assets-status" aria-live="polite">Cargando recursos...</small>
+                <button type="button" class="btn btn-sm btn-link" id="blog-assets-refresh">Actualizar recursos</button>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary" id="blog-save">Guardar publicación</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="footer-container"></div>
+    <div id="dialogs-container"></div>
+    <script src="./js/backend-bundle.min.js"></script>
+    <script src="./js/customizer.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/layout.js?v=20261201.4"></script>
+    <script src="./js/app.js?v=20261201.2"></script>
+    <script src="./js/blog-page.js?v=20261206.2"></script>
+  </body>
+</html>

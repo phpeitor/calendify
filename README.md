@@ -178,6 +178,9 @@ VOLUNTEERS_API_URL="https://wiesse.example.com/api/volunteers.php"
 MEETINGS_EVENTS_API_KEY=""
 MEETINGS_EVENTS_API_URL="https://wiesse.example.com/api/meetings-events.php"
 
+BLOG_POSTS_API_KEY=""
+BLOG_POSTS_API_URL="https://wiesse.example.com/api/blog-posts.php"
+
 CONTACT_INQUIRIES_API_KEY=""
 CONTACT_INQUIRIES_API_URL="https://wiesse.example.com/api/contact-inquiries.php"
 
@@ -196,6 +199,7 @@ WIESSE_STAFF_LOGO_URL="https://wiesse.example.com/images/logo.png"
 | `RECAPTCHA_SECRET` o `RECAPTCHA_SECRET_KEY` | Verificación de reCAPTCHA en el servidor. | Solo servidor |
 | `VOLUNTEERS_API_KEY`, `VOLUNTEERS_API_URL` | Acceso del proxy de voluntarios a la API Wiesse. | Solo servidor |
 | `MEETINGS_EVENTS_API_KEY`, `MEETINGS_EVENTS_API_URL` | Acceso del proxy de reuniones/eventos a la API Wiesse. La clave debe coincidir en ambos sistemas. | Solo servidor |
+| `BLOG_POSTS_API_KEY`, `BLOG_POSTS_API_URL` | Acceso del proxy CRUD del blog a la API Wiesse. La clave debe coincidir en ambos sistemas; si se omite, se reutiliza `MEETINGS_EVENTS_API_KEY`. | Solo servidor |
 | `CONTACT_INQUIRIES_API_KEY`, `CONTACT_INQUIRIES_API_URL` | Acceso de solo lectura a las consultas del formulario de contacto. | Solo servidor |
 | `NEWSLETTER_SUBSCRIBERS_API_KEY`, `NEWSLETTER_SUBSCRIBERS_API_URL` | Acceso de solo lectura a las suscripciones del newsletter. | Solo servidor |
 | `WIESSE_STAFF_PAGE_URL` | Página pública del equipo, normalmente con el ancla `#equipo`. | Pública |
@@ -334,6 +338,7 @@ Campos principales:
 | `php/update_estado_cita.php` | `POST` | Cambia el estado de una cita; requiere sesión válida. |
 | `php/volunteers_proxy.php?since=...&until=...&limit=...` | `GET` | Consulta voluntarios mediante la API externa usando la clave configurada en el servidor. Fechas ISO 8601; límite entre 1 y 500. |
 | `php/meetings_events_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy a reuniones/eventos; requiere sesión válida y `MEETINGS_EVENTS_API_KEY`. |
+| `php/blog_posts_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy del CRUD de publicaciones; `GET?assets=1` lista imágenes y videos disponibles. Requiere sesión válida y `BLOG_POSTS_API_KEY` (o `MEETINGS_EVENTS_API_KEY` como alternativa). |
 | `php/form_submissions_proxy.php?type=contact-inquiries` o `type=newsletter-subscribers` | `GET` | Consulta formularios y suscriptores; requiere sesión válida y las claves API correspondientes. Paginación de 1 a 500 registros. |
 | `php/auth_login.php` | `POST` | Valida credenciales y, si está configurado, el token de reCAPTCHA; crea una sesión de 60 minutos. |
 | `php/auth_check.php` | `GET` | Informa si la sesión sigue activa. |
@@ -343,6 +348,8 @@ Campos principales:
 Los endpoints devuelven JSON y códigos HTTP para errores de método, validación, sesión e integración. Los códigos más relevantes para el cliente son `400` (solicitud inválida), `401` (sesión requerida), `405` (método no permitido), `409` (cita duplicada) y `502` (error de upstream).
 
 En reuniones/eventos, la interfaz cancela mediante `PATCH` del estado a `cancelado`; no elimina el registro de la API. Configura `MEETINGS_EVENTS_API_KEY` en Calendify y Wiesse & Consultores con el mismo valor. Define `MEETINGS_EVENTS_API_URL` con la URL accesible desde el servidor Calendify; la clave solo se envía desde PHP.
+
+En Blog, la interfaz permite crear, editar, publicar como borrador o publicado, y eliminar. Configura `BLOG_POSTS_API_KEY` con el mismo valor en Calendify y Wiesse & Consultores; si aún no defines una clave específica, ambos lados usan `MEETINGS_EVENTS_API_KEY`. La lectura pública de publicaciones publicadas sigue disponible sin clave.
 
 Las páginas de Consultas y Suscriptores son de solo lectura. Configura sus URL públicas y claves API en `.env`; usa el dominio HTTPS real desde cPanel y mantén cada clave idéntica a la correspondiente variable de la API Wiesse.
 
