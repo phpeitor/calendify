@@ -27,8 +27,9 @@ document.addEventListener('DOMContentLoaded', function () {
   const status = document.getElementById('submissions-status');
   const refreshButton = document.getElementById('submissions-refresh');
   const moreButton = document.getElementById('submissions-more');
+  const moreHint = document.getElementById('submissions-more-hint');
 
-  if (!config || !tableHead || !tableBody || !search || !status || !refreshButton || !moreButton) {
+  if (!config || !tableHead || !tableBody || !search || !status || !refreshButton || !moreButton || !moreHint) {
     return;
   }
 
@@ -87,10 +88,13 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
 
-    status.textContent = records.length
-      ? `Mostrando ${records.length} de ${total} registros${term ? ' cargados' : ''}.`
-      : '';
+    status.textContent = !records.length ? '' : term
+      ? `${visibleRecords.length} coincidencias entre los ${records.length} registros cargados (de ${total}).`
+      : `Cargados ${records.length} de ${total} registros.`;
     moreButton.hidden = !hasMore;
+    moreHint.textContent = hasMore
+      ? `${term ? 'La búsqueda incluye solo lo cargado. ' : ''}Puedes cargar ${Math.min(PAGE_SIZE, total - records.length)} registros más.` :
+      (records.length ? 'Ya se cargaron todos los registros.' : '');
   }
 
   async function loadRecords(reset) {
@@ -106,6 +110,8 @@ document.addEventListener('DOMContentLoaded', function () {
     loading = true;
     refreshButton.disabled = true;
     moreButton.disabled = true;
+    moreButton.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>Cargando registros...';
+    status.textContent = reset ? 'Actualizando registros…' : 'Cargando más registros…';
 
     try {
       const url = new URL('./php/form_submissions_proxy.php', window.location.href);
@@ -134,6 +140,8 @@ document.addEventListener('DOMContentLoaded', function () {
       console.error(error);
       if (records.length) {
         status.textContent = `No se pudieron cargar más registros: ${error.message || 'Error desconocido.'}`;
+        hasMore = true;
+        moreHint.textContent = 'Puedes volver a intentarlo.';
       } else {
         render(error.message || 'No se pudieron cargar los registros.');
       }
@@ -141,6 +149,8 @@ document.addEventListener('DOMContentLoaded', function () {
       loading = false;
       refreshButton.disabled = false;
       moreButton.disabled = false;
+      moreButton.innerHTML = '<i class="ri-add-line mr-1" aria-hidden="true"></i><span>Cargar más registros</span>';
+      moreButton.hidden = !hasMore;
     }
   }
 

@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
   const tableBody = document.getElementById('blog-table-body');
+  const table = document.getElementById('blog-datatable');
   const search = document.getElementById('blog-search');
   const status = document.getElementById('blog-status');
   const refreshButton = document.getElementById('blog-refresh');
@@ -26,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const authorImagePreviewImage = document.getElementById('blog-author-image-preview-image');
   const authorImagePreviewName = document.getElementById('blog-author-image-preview-name');
 
-  if (!tableBody || !search || !status || !refreshButton || !createButton || !modal || !form || !saveButton || !modalTitle ||
+  if (!tableBody || !table || !search || !status || !refreshButton || !createButton || !modal || !form || !saveButton || !modalTitle ||
       !typeInput || !imageGroup || !videoGroup || !assetsStatus || !assetsRefreshButton ||
       !imageSelect || !imagePreview || !imagePreviewImage || !imagePreviewName || !videoSelect || !videoPreview ||
       !videoPreviewPlayer || !videoPreviewName || !authorImageSelect || !authorImagePreview ||
@@ -55,6 +56,30 @@ document.addEventListener('DOMContentLoaded', function () {
   function setStatus(message, type) {
     status.textContent = message;
     status.className = `small mt-2 ${type === 'error' ? 'text-danger' : 'text-muted'}`;
+  }
+
+  function destroyTable() {
+    if (window.jQuery && $.fn.DataTable && $.fn.dataTable.isDataTable(table)) $(table).DataTable().destroy();
+  }
+
+  function initTable() {
+    if (!window.jQuery || !$.fn.DataTable) return;
+    $(table).DataTable({
+      pageLength: 10,
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      ordering: true,
+      searching: false,
+      info: true,
+      paging: true,
+      language: {
+        emptyTable: 'No hay publicaciones registradas.',
+        lengthMenu: 'Mostrar _MENU_ entradas',
+        zeroRecords: 'No se encontraron resultados',
+        info: 'Mostrando _START_ a _END_ de _TOTAL_ publicaciones',
+        infoEmpty: 'No hay publicaciones para mostrar',
+        paginate: { previous: 'Anterior', next: 'Siguiente' }
+      }
+    });
   }
 
   function formatDate(value) {
@@ -221,6 +246,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function render(message) {
+    destroyTable();
     const term = search.value.trim().toLocaleLowerCase();
     const visiblePosts = posts.filter((post) =>
       ['title', 'type', 'category', 'author', 'status'].some((key) =>
@@ -242,10 +268,11 @@ document.addEventListener('DOMContentLoaded', function () {
           <td><span class="badge ${post.status === 'publicado' ? 'badge-success' : 'badge-secondary'}">${escapeHtml(post.status || '—')}</span></td>
           <td class="text-nowrap">
             <button type="button" class="btn btn-sm btn-outline-primary mr-1" data-action="edit" data-id="${escapeHtml(post.id)}" aria-label="Editar ${escapeHtml(post.title)}">Editar</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(post.id)}" aria-label="Eliminar ${escapeHtml(post.title)}">Eliminar</button>
+            ${post.status !== 'inactivo' ? `<button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(post.id)}" aria-label="Marcar como inactiva ${escapeHtml(post.title)}">Eliminar</button>` : ''}
           </td>
         </tr>
       `).join('');
+      initTable();
     }
 
     setStatus(`${visiblePosts.length} de ${posts.length} publicaciones.`, '');
@@ -316,6 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (loading) return false;
     loading = true;
     refreshButton.disabled = true;
+    destroyTable();
     tableBody.innerHTML = '<tr><td class="text-center py-4" colspan="6">Cargando publicaciones...</td></tr>';
 
     try {
@@ -377,15 +405,27 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   async function deletePost(post) {
-    if (!window.confirm(`¿Eliminar la publicación "${post.title}"? Esta acción no se puede deshacer.`)) return;
+    const confirmed = await new Promise((resolve) => {
+      if (window.alertify && typeof alertify.confirm === 'function') {
+        alertify.confirm('Desactivar publicación', `¿Deseas marcar como inactiva la publicación "${post.title}"?`,
+          () => resolve(true), () => resolve(false));
+      } else {
+        resolve(false);
+      }
+    });
+    if (!confirmed) return;
     const url = new URL('./php/blog_posts_proxy.php', window.location.href);
     url.searchParams.set('id', post.id);
 
     try {
-      const result = await request(url, { method: 'DELETE' });
-      posts = posts.filter((item) => item.id !== post.id);
+      const result = await request(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'inactivo' })
+      });
+      post.status = 'inactivo';
       render();
-      setStatus(result.message || 'Publicación eliminada correctamente.', '');
+      setStatus(result.message || 'Publicación marcada como inactiva.', '');
     } catch (error) {
       console.error(error);
       setStatus(error.message || 'No se pudo eliminar la publicación.', 'error');

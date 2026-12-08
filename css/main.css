@@ -132,6 +132,61 @@
   background: currentColor;
 }
 
+.sidebar-menu-toggle {
+  display: none !important;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #465af7;
+  cursor: pointer;
+}
+
+.sidebar-menu-toggle .menu-toggle-lines {
+  width: 22px;
+}
+
+.sidebar-menu-toggle .menu-toggle-lines span {
+  background: currentColor;
+}
+
+body.sidebar-main .iq-menu-bt-sidebar .sidebar-menu-toggle {
+  display: inline-flex !important;
+  position: relative;
+  z-index: 11;
+}
+
+.iq-menu-horizontal .iq-menu-bt-sidebar {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 60px;
+  padding: 10px 16px;
+}
+
+body.sidebar-main .iq-menu-horizontal .iq-menu-bt-sidebar {
+  display: flex;
+}
+
+.sidebar-menu-toggle:focus-visible,
+.nav-menu-toggle:focus-visible {
+  outline: 3px solid rgba(70, 90, 247, 0.4);
+  outline-offset: 2px;
+}
+
+.dark .sidebar-menu-toggle {
+  color: #aeb8ff;
+}
+
+body.sidebar-main .nav-menu-toggle {
+  position: relative;
+  z-index: 11;
+}
+
 @media (min-width: 1300px) and (max-width: 1899px) {
   .iq-top-navbar .iq-navbar-custom .iq-navbar-logo {
     display: flex !important;
@@ -1250,6 +1305,47 @@ Lots taken from Flatly (MIT): https://bootswatch.com/4/flatly/bootstrap.css
 
   body.sidebar-main .iq-menu-horizontal {
     right: auto;
+    width: 260px;
+    opacity: 1;
+  }
+
+  .dark .iq-menu-horizontal,
+  .dark .iq-menu-horizontal ul.iq-menu {
+    background: #27272f;
+  }
+}
+
+@media (min-width: 1900px) {
+  .iq-menu-horizontal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: auto;
+    z-index: 100;
+    width: 0;
+    height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #fff;
+    opacity: 0;
+    transition: width 0.3s ease, opacity 0.3s ease;
+  }
+
+  .iq-menu-horizontal ul.iq-menu {
+    display: block !important;
+    background: #fff;
+  }
+
+  .iq-menu-horizontal .iq-sidebar-menu .iq-menu li a {
+    padding: 15px 20px 15px 30px;
+  }
+
+  .iq-menu-horizontal .iq-sidebar-menu .iq-menu li ul {
+    position: static;
+    box-shadow: none;
+  }
+
+  body.sidebar-main .iq-menu-horizontal {
     width: 260px;
     opacity: 1;
   }

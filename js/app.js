@@ -178,16 +178,10 @@
         Page Menu
         -----------------------------------------------------------------------*/
         jQuery(document).on('click', '.wrapper-menu', function() {
-            jQuery(this).toggleClass('open');
-        });
-
-        jQuery(document).on('click', ".wrapper-menu", function() {
-            jQuery("body").toggleClass("sidebar-main");
-        });
-
-        jQuery(document).on('click', '.nav-menu-toggle', function() {
-            const isOpen = jQuery('body').hasClass('sidebar-main');
-            jQuery(this)
+            const isOpen = !jQuery('body').hasClass('sidebar-main');
+            jQuery('body').toggleClass('sidebar-main', isOpen);
+            jQuery('.wrapper-menu').toggleClass('open', isOpen);
+            jQuery('.nav-menu-toggle, .sidebar-menu-toggle')
                 .attr('aria-expanded', String(isOpen))
                 .attr('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
         });

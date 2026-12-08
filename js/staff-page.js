@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
   const tableBody = document.getElementById('staff-table-body');
+  const table = document.getElementById('staff-datatable');
   const search = document.getElementById('staff-search');
   const status = document.getElementById('staff-status');
   const refreshButton = document.getElementById('staff-refresh');
@@ -16,7 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const imagePreviewImage = document.getElementById('staff-image-preview-image');
   const imagePreviewName = document.getElementById('staff-image-preview-name');
 
-  if (!tableBody || !search || !status || !refreshButton || !createButton || !modal || !form ||
+  if (!tableBody || !table || !search || !status || !refreshButton || !createButton || !modal || !form ||
       !modalTitle || !saveButton || !formError || !imageSelect || !assetsStatus || !assetsRefreshButton ||
       !imagePreview || !imagePreviewImage || !imagePreviewName) {
     return;
@@ -42,6 +43,30 @@ document.addEventListener('DOMContentLoaded', function () {
   function setStatus(message, isError) {
     status.textContent = message;
     status.className = `small mt-2 ${isError ? 'text-danger' : 'text-muted'}`;
+  }
+
+  function destroyTable() {
+    if (window.jQuery && $.fn.DataTable && $.fn.dataTable.isDataTable(table)) $(table).DataTable().destroy();
+  }
+
+  function initTable() {
+    if (!window.jQuery || !$.fn.DataTable) return;
+    $(table).DataTable({
+      pageLength: 10,
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      ordering: true,
+      searching: false,
+      info: true,
+      paging: true,
+      language: {
+        emptyTable: 'No hay integrantes registrados.',
+        lengthMenu: 'Mostrar _MENU_ entradas',
+        zeroRecords: 'No se encontraron resultados',
+        info: 'Mostrando _START_ a _END_ de _TOTAL_ integrantes',
+        infoEmpty: 'No hay integrantes para mostrar',
+        paginate: { previous: 'Anterior', next: 'Siguiente' }
+      }
+    });
   }
 
   function showModal() {
@@ -147,6 +172,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function render(emptyMessage) {
+    destroyTable();
     const term = search.value.trim().toLocaleLowerCase();
     const visibleMembers = members.filter((member) =>
       ['name', 'role', 'email', 'status'].some((key) =>
@@ -168,10 +194,11 @@ document.addEventListener('DOMContentLoaded', function () {
           <td><span class="badge ${member.status === 'activo' ? 'badge-success' : 'badge-secondary'}">${member.status === 'activo' ? 'Activo' : 'Inactivo'}</span></td>
           <td class="text-nowrap">
             <button type="button" class="btn btn-sm btn-outline-primary mr-1" data-action="edit" data-id="${escapeHtml(member.id)}" aria-label="Editar ${escapeHtml(member.name)}">Editar</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(member.id)}" aria-label="Eliminar ${escapeHtml(member.name)}">Eliminar</button>
+            ${member.status === 'activo' ? `<button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(member.id)}" aria-label="Marcar como inactivo a ${escapeHtml(member.name)}">Eliminar</button>` : ''}
           </td>
         </tr>
       `).join('');
+      initTable();
     }
 
     setStatus(`${visibleMembers.length} de ${members.length} integrantes.`, false);
@@ -231,6 +258,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (loading) return false;
     loading = true;
     refreshButton.disabled = true;
+    destroyTable();
     tableBody.innerHTML = '<tr><td class="text-center py-4" colspan="6">Cargando integrantes...</td></tr>';
 
     try {
@@ -302,15 +330,27 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   async function deleteMember(member) {
-    if (!window.confirm(`¿Eliminar a "${member.name}"? Esta acción no se puede deshacer.`)) return;
+    const confirmed = await new Promise((resolve) => {
+      if (window.alertify && typeof alertify.confirm === 'function') {
+        alertify.confirm('Desactivar integrante', `¿Deseas marcar como inactivo a "${member.name}"?`,
+          () => resolve(true), () => resolve(false));
+      } else {
+        resolve(false);
+      }
+    });
+    if (!confirmed) return;
     const url = new URL('./php/staff_proxy.php', window.location.href);
     url.searchParams.set('id', member.id);
 
     try {
-      const result = await request(url, { method: 'DELETE' });
-      members = members.filter((item) => String(item.id) !== String(member.id));
+      const result = await request(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'inactivo' })
+      });
+      member.status = 'inactivo';
       render();
-      setStatus(result.message || 'Integrante eliminado correctamente.', false);
+      setStatus(result.message || 'Integrante marcado como inactivo.', false);
     } catch (error) {
       console.error(error);
       setStatus(error.message || 'No se pudo eliminar el integrante.', true);

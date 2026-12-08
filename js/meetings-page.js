@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
   const body = document.getElementById('meetings-table-body');
+  const table = document.getElementById('meetings-table');
   const form = document.getElementById('meeting-form');
   const modal = document.getElementById('meeting-modal');
   const search = document.getElementById('meetings-search');
@@ -9,7 +10,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const assetsStatus = document.getElementById('meeting-assets-status');
   const assetsRefreshButton = document.getElementById('meeting-assets-refresh');
 
-  if (!body || !form || !modal || !search || !typeFilter || !typeInput || !statusInput ||
+  if (!body || !table || !form || !modal || !search || !typeFilter || !typeInput || !statusInput ||
       !assetsStatus || !assetsRefreshButton) return;
 
   const fields = {
@@ -65,7 +66,38 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function setMessage(message) {
+    destroyTable();
     body.innerHTML = `<tr><td class="text-center py-4" colspan="7">${escapeHtml(message)}</td></tr>`;
+  }
+
+  function destroyTable() {
+    if (window.jQuery && $.fn.DataTable && $.fn.dataTable.isDataTable(table)) {
+      $(table).DataTable().destroy();
+    }
+  }
+
+  function initTable() {
+    if (!window.jQuery || !$.fn.DataTable) return;
+    $(table).DataTable({
+      pageLength: 10,
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      ordering: true,
+      searching: false,
+      info: true,
+      paging: true,
+      language: tableLanguage('reuniones y eventos')
+    });
+  }
+
+  function tableLanguage(label) {
+    return {
+      emptyTable: `No hay ${label} registrados.`,
+      lengthMenu: 'Mostrar _MENU_ entradas',
+      zeroRecords: 'No se encontraron resultados',
+      info: 'Mostrando _START_ a _END_ de _TOTAL_ registros',
+      infoEmpty: 'No hay registros para mostrar',
+      paginate: { previous: 'Anterior', next: 'Siguiente' }
+    };
   }
 
   function formatDate(value) {
@@ -223,6 +255,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function render() {
     const rows = filteredRecords();
+    destroyTable();
     if (!rows.length) {
       setMessage(records.length ? 'No hay registros que coincidan con la búsqueda.' : 'No hay reuniones ni eventos registrados.');
       return;
@@ -249,6 +282,7 @@ document.addEventListener('DOMContentLoaded', function () {
         </tr>
       `;
     }).join('');
+    initTable();
   }
 
   async function request(method, data, id) {
