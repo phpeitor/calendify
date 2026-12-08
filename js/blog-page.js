@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
   const tableBody = document.getElementById('blog-table-body');
+  const table = document.getElementById('blog-datatable');
   const search = document.getElementById('blog-search');
   const status = document.getElementById('blog-status');
   const refreshButton = document.getElementById('blog-refresh');
@@ -26,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const authorImagePreviewImage = document.getElementById('blog-author-image-preview-image');
   const authorImagePreviewName = document.getElementById('blog-author-image-preview-name');
 
-  if (!tableBody || !search || !status || !refreshButton || !createButton || !modal || !form || !saveButton || !modalTitle ||
+  if (!tableBody || !table || !search || !status || !refreshButton || !createButton || !modal || !form || !saveButton || !modalTitle ||
       !typeInput || !imageGroup || !videoGroup || !assetsStatus || !assetsRefreshButton ||
       !imageSelect || !imagePreview || !imagePreviewImage || !imagePreviewName || !videoSelect || !videoPreview ||
       !videoPreviewPlayer || !videoPreviewName || !authorImageSelect || !authorImagePreview ||
@@ -40,6 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
   let assetsLoaded = false;
   let assetsPromise = null;
   let imageAssets = [];
+  let authorImageAssets = [];
   let videoAssets = [];
 
   function escapeHtml(value) {
@@ -56,6 +58,30 @@ document.addEventListener('DOMContentLoaded', function () {
     status.className = `small mt-2 ${type === 'error' ? 'text-danger' : 'text-muted'}`;
   }
 
+  function destroyTable() {
+    if (window.jQuery && $.fn.DataTable && $.fn.dataTable.isDataTable(table)) $(table).DataTable().destroy();
+  }
+
+  function initTable() {
+    if (!window.jQuery || !$.fn.DataTable) return;
+    $(table).DataTable({
+      pageLength: 10,
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      ordering: true,
+      searching: false,
+      info: true,
+      paging: true,
+      language: {
+        emptyTable: 'No hay publicaciones registradas.',
+        lengthMenu: 'Mostrar _MENU_ entradas',
+        zeroRecords: 'No se encontraron resultados',
+        info: 'Mostrando _START_ a _END_ de _TOTAL_ publicaciones',
+        infoEmpty: 'No hay publicaciones para mostrar',
+        paginate: { previous: 'Anterior', next: 'Siguiente' }
+      }
+    });
+  }
+
   function formatDate(value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime())
@@ -70,8 +96,15 @@ document.addEventListener('DOMContentLoaded', function () {
     return localDate.toISOString().slice(0, 16);
   }
 
-  function setAssetValue(select, value) {
-    const selectedValue = value == null ? '' : String(value);
+  function setAssetValue(select, value, assets) {
+    const rawValue = value == null ? '' : String(value);
+    const fileName = rawValue.startsWith('./images/')
+      ? rawValue.slice(rawValue.lastIndexOf('/') + 1)
+      : '';
+    const matchingAsset = fileName
+      ? assets.find((asset) => asset.name === fileName)
+      : null;
+    const selectedValue = matchingAsset ? matchingAsset.path : rawValue;
     const hasOption = Array.from(select.options).some((option) => option.value === selectedValue);
     if (selectedValue && !hasOption) {
       const option = document.createElement('option');
@@ -100,7 +133,7 @@ document.addEventListener('DOMContentLoaded', function () {
       select.appendChild(option);
     });
 
-    setAssetValue(select, selectedValue);
+    setAssetValue(select, selectedValue, assets);
   }
 
   function updateAssetVisibility() {
@@ -134,7 +167,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const imageAsset = imageGroup.classList.contains('d-none') ? null : findAsset(imageAssets, imageSelect.value);
     updateImagePreview(imageAsset, imagePreview, imagePreviewImage, imagePreviewName);
 
-    const authorImageAsset = findAsset(imageAssets, authorImageSelect.value);
+    const authorImageAsset = findAsset(authorImageAssets, authorImageSelect.value);
     updateImagePreview(authorImageAsset, authorImagePreview, authorImagePreviewImage, authorImagePreviewName);
 
     const selectedVideo = videoGroup.classList.contains('d-none') ? null : findAsset(videoAssets, videoSelect.value);
@@ -177,7 +210,10 @@ document.addEventListener('DOMContentLoaded', function () {
       const field = form.elements.namedItem(key);
       if (!field) return;
       if (['image', 'video', 'author_image'].includes(key)) {
-        setAssetValue(field, values[key]);
+        const assets = key === 'image' ? imageAssets
+          : key === 'author_image' ? authorImageAssets
+            : videoAssets;
+        setAssetValue(field, values[key], assets);
       } else {
         field.value = values[key] == null ? '' : String(values[key]);
       }
@@ -210,6 +246,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function render(message) {
+    destroyTable();
     const term = search.value.trim().toLocaleLowerCase();
     const visiblePosts = posts.filter((post) =>
       ['title', 'type', 'category', 'author', 'status'].some((key) =>
@@ -231,10 +268,11 @@ document.addEventListener('DOMContentLoaded', function () {
           <td><span class="badge ${post.status === 'publicado' ? 'badge-success' : 'badge-secondary'}">${escapeHtml(post.status || '—')}</span></td>
           <td class="text-nowrap">
             <button type="button" class="btn btn-sm btn-outline-primary mr-1" data-action="edit" data-id="${escapeHtml(post.id)}" aria-label="Editar ${escapeHtml(post.title)}">Editar</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(post.id)}" aria-label="Eliminar ${escapeHtml(post.title)}">Eliminar</button>
+            ${post.status !== 'inactivo' ? `<button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(post.id)}" aria-label="Marcar como inactiva ${escapeHtml(post.title)}">Eliminar</button>` : ''}
           </td>
         </tr>
       `).join('');
+      initTable();
     }
 
     setStatus(`${visiblePosts.length} de ${posts.length} publicaciones.`, '');
@@ -263,20 +301,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
     assetsStatus.textContent = 'Cargando imágenes y videos...';
     assetsRefreshButton.disabled = true;
-    assetsPromise = request('./php/blog_posts_proxy.php?assets=1')
-      .then((result) => {
-        if (!result.data || !Array.isArray(result.data.images) || !Array.isArray(result.data.videos)) {
+    assetsPromise = Promise.all([
+      request('./php/blog_posts_proxy.php?assets=1&folder=blog'),
+      request('./php/blog_posts_proxy.php?assets=1&folder=staff')
+    ])
+      .then(([blogAssets, staffAssets]) => {
+        if (!blogAssets.data || !Array.isArray(blogAssets.data.images) || !Array.isArray(blogAssets.data.videos) ||
+            !staffAssets.data || !Array.isArray(staffAssets.data.images)) {
           throw new Error('La API no devolvió las listas de recursos esperadas.');
         }
 
-        imageAssets = result.data.images;
-        videoAssets = result.data.videos;
-        setAssetOptions(form.elements.namedItem('image'), result.data.images, 'Sin imagen');
-        setAssetOptions(form.elements.namedItem('author_image'), result.data.images, 'Sin imagen');
-        setAssetOptions(form.elements.namedItem('video'), result.data.videos, 'Sin video');
+        imageAssets = blogAssets.data.images.filter((asset) =>
+          asset && typeof asset.path === 'string' && asset.path.startsWith('./images/blog/')
+        );
+        authorImageAssets = staffAssets.data.images.filter((asset) =>
+          asset && typeof asset.path === 'string' && asset.path.startsWith('./images/staff/')
+        );
+        videoAssets = blogAssets.data.videos;
+        setAssetOptions(form.elements.namedItem('image'), imageAssets, 'Sin imagen');
+        setAssetOptions(form.elements.namedItem('author_image'), authorImageAssets, 'Sin imagen');
+        setAssetOptions(form.elements.namedItem('video'), videoAssets, 'Sin video');
         updateAssetPreviews();
         assetsLoaded = true;
-        assetsStatus.textContent = `${result.data.images.length} imágenes y ${result.data.videos.length} videos disponibles.`;
+        assetsStatus.textContent = `${imageAssets.length} imágenes de blog, ${authorImageAssets.length} retratos y ${videoAssets.length} videos disponibles.`;
         return true;
       })
       .catch((error) => {
@@ -296,6 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (loading) return false;
     loading = true;
     refreshButton.disabled = true;
+    destroyTable();
     tableBody.innerHTML = '<tr><td class="text-center py-4" colspan="6">Cargando publicaciones...</td></tr>';
 
     try {
@@ -357,15 +405,27 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   async function deletePost(post) {
-    if (!window.confirm(`¿Eliminar la publicación "${post.title}"? Esta acción no se puede deshacer.`)) return;
+    const confirmed = await new Promise((resolve) => {
+      if (window.alertify && typeof alertify.confirm === 'function') {
+        alertify.confirm('Desactivar publicación', `¿Deseas marcar como inactiva la publicación "${post.title}"?`,
+          () => resolve(true), () => resolve(false));
+      } else {
+        resolve(false);
+      }
+    });
+    if (!confirmed) return;
     const url = new URL('./php/blog_posts_proxy.php', window.location.href);
     url.searchParams.set('id', post.id);
 
     try {
-      const result = await request(url, { method: 'DELETE' });
-      posts = posts.filter((item) => item.id !== post.id);
+      const result = await request(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'inactivo' })
+      });
+      post.status = 'inactivo';
       render();
-      setStatus(result.message || 'Publicación eliminada correctamente.', '');
+      setStatus(result.message || 'Publicación marcada como inactiva.', '');
     } catch (error) {
       console.error(error);
       setStatus(error.message || 'No se pudo eliminar la publicación.', 'error');

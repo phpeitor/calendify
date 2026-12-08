@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="./css/all.min.css">
     <link rel="stylesheet" href="./css/line-awesome.min.css">
     <link rel="stylesheet" href="./css/remixicon.css">
-    <link rel="stylesheet" href="./css/main.css?v=20261201.6">
+    <link rel="stylesheet" href="./css/main.css?v=20261208.1">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/alertify.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/themes/default.min.css">
   </head>
@@ -147,26 +147,18 @@
                   <label for="meeting-image">Imagen</label>
                   <select class="form-control" id="meeting-image">
                     <option value="">Sin imagen</option>
-                    <option value="./images/rec-event1.jpg">Evento 1</option>
-                    <option value="./images/rec-event2.jpg">Evento 2</option>
-                    <option value="./images/rec-event3.jpg">Evento 3</option>
-                    <option value="./images/rec-event4.jpg">Evento 4</option>
                   </select>
                 </div>
                 <div class="form-group col-md-6">
                   <label for="meeting-thumbnail">Miniatura</label>
                   <select class="form-control" id="meeting-thumbnail">
                     <option value="">Sin miniatura</option>
-                    <option value="./images/upce-1.jpg">Miniatura UPCE 1</option>
-                    <option value="./images/upce-2.jpg">Miniatura UPCE 2</option>
-                    <option value="./images/upce-3.jpg">Miniatura UPCE 3</option>
-                    <option value="./images/upce-4.jpg">Miniatura UPCE 4</option>
-                    <option value="./images/rec-event-small1.jpg">Evento pequeño 1</option>
-                    <option value="./images/rec-event-small2.jpg">Evento pequeño 2</option>
-                    <option value="./images/rec-event-small3.jpg">Evento pequeño 3</option>
-                    <option value="./images/rec-event-small4.jpg">Evento pequeño 4</option>
                   </select>
                 </div>
+              </div>
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <small class="text-muted" id="meeting-assets-status" aria-live="polite">Cargando imágenes...</small>
+                <button type="button" class="btn btn-sm btn-link" id="meeting-assets-refresh">Actualizar imágenes</button>
               </div>
               <div class="form-row">
                 <div class="form-group col-md-4">
@@ -199,6 +191,6 @@
     <script src="./js/main.js"></script>
     <script src="./js/layout.js?v=20261201.3"></script>
     <script src="./js/app.js?v=20261201.2"></script>
-    <script src="./js/meetings-page.js?v=20261130.3"></script>
+    <script src="./js/meetings-page.js?v=20261208.2"></script>
   </body>
 </html>
