@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <script src="./js/auth-guard.js"></script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='75'>📅</text></svg>">
+    <title>Calendify | Staff</title>
+    <link rel="stylesheet" href="./css/backend-plugin.min.css">
+    <link rel="stylesheet" href="./css/backend.css">
+    <link rel="stylesheet" href="./css/all.min.css">
+    <link rel="stylesheet" href="./css/line-awesome.min.css">
+    <link rel="stylesheet" href="./css/remixicon.css">
+    <link rel="stylesheet" href="./css/main.css?v=20261206.1">
+  </head>
+  <body class="fixed-top-navbar top-nav">
+    <div id="loading"><div id="loading-center"></div></div>
+    <div class="wrapper">
+      <div id="header-container"></div>
+      <div class="content-page">
+        <div class="container">
+          <div class="row">
+            <div class="col-lg-12 mt-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between my-schedule mb-3">
+                <h3>Staff</h3>
+                <div>
+                  <button type="button" class="btn btn-outline-primary mr-2" id="staff-refresh">
+                    <i class="ri-refresh-line pr-2" aria-hidden="true"></i>Actualizar
+                  </button>
+                  <button type="button" class="btn btn-primary" id="staff-create">
+                    <i class="ri-add-line pr-2" aria-hidden="true"></i>Nuevo integrante
+                  </button>
+                </div>
+              </div>
+              <div class="card card-block card-stretch mb-3">
+                <div class="card-body">
+                  <label for="staff-search">Buscar por nombre, cargo, correo o estado</label>
+                  <input type="search" class="form-control" id="staff-search" placeholder="Buscar integrantes">
+                  <div class="small text-muted mt-2" id="staff-status" aria-live="polite"></div>
+                </div>
+              </div>
+              <div class="card card-block card-stretch">
+                <div class="card-body">
+                  <div class="table-responsive">
+                    <table class="table" style="width: 100%;">
+                      <thead>
+                        <tr>
+                          <th>Nombre</th>
+                          <th>Cargo</th>
+                          <th>Correo</th>
+                          <th>Orden</th>
+                          <th>Estado</th>
+                          <th>Acciones</th>
+                        </tr>
+                      </thead>
+                      <tbody id="staff-table-body">
+                        <tr><td class="text-center py-4" colspan="6">Cargando integrantes...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="staff-member-modal" tabindex="-1" role="dialog" aria-labelledby="staff-member-modal-title" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <form id="staff-member-form">
+            <div class="modal-header">
+              <h5 class="modal-title" id="staff-member-modal-title">Nuevo integrante</h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <div class="modal-body">
+              <input type="hidden" name="id">
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="staff-name">Nombre</label>
+                  <input type="text" class="form-control" id="staff-name" name="name" maxlength="120" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="staff-role">Cargo</label>
+                  <input type="text" class="form-control" id="staff-role" name="role" maxlength="120" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="staff-description">Descripción</label>
+                <textarea class="form-control" id="staff-description" name="description" rows="3" maxlength="1000"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="staff-email">Correo</label>
+                  <input type="email" class="form-control" id="staff-email" name="email" maxlength="254">
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="staff-image">Imagen</label>
+                  <select class="form-control" id="staff-image" name="image">
+                    <option value="">Cargando imágenes...</option>
+                  </select>
+                  <div class="d-flex align-items-center justify-content-between mt-2">
+                    <small class="text-muted" id="staff-assets-status" aria-live="polite">Cargando imágenes...</small>
+                    <button type="button" class="btn btn-sm btn-link" id="staff-assets-refresh">Actualizar imágenes</button>
+                  </div>
+                  <div class="blog-asset-preview mt-2" id="staff-image-preview" hidden>
+                    <img id="staff-image-preview-image" alt="Vista previa de la imagen del integrante" loading="lazy">
+                    <small class="d-block text-muted mt-2" id="staff-image-preview-name"></small>
+                  </div>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="staff-linkedin">LinkedIn</label>
+                  <input type="url" class="form-control" id="staff-linkedin" name="linkedin" maxlength="500" placeholder="https://...">
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="staff-whatsapp">WhatsApp</label>
+                  <input type="url" class="form-control" id="staff-whatsapp" name="whatsapp" maxlength="500" placeholder="https://wa.me/...">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label for="staff-sort-order">Orden</label>
+                  <input type="number" class="form-control" id="staff-sort-order" name="sort_order" min="0" max="1000000" step="1" value="0" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label for="staff-state">Estado</label>
+                  <select class="form-control" id="staff-state" name="status" required>
+                    <option value="activo">Activo</option>
+                    <option value="inactivo">Inactivo</option>
+                  </select>
+                </div>
+              </div>
+              <div class="small text-danger" id="staff-form-error" aria-live="polite"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary" id="staff-save">Guardar integrante</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="footer-container"></div>
+    <div id="dialogs-container"></div>
+    <script src="./js/backend-bundle.min.js"></script>
+    <script src="./js/customizer.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/layout.js?v=20261201.4"></script>
+    <script src="./js/app.js?v=20261201.2"></script>
+    <script src="./js/staff-page.js?v=20261208.3"></script>
+  </body>
+</html>

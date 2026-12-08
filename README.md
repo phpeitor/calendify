@@ -18,8 +18,8 @@ Calendify es una aplicación web ligera para publicar disponibilidad de citas y 
 - Validación de campos y prevención de citas duplicadas por profesional, fecha y hora de inicio.
 - Consulta de DNI usando endpoints configurables desde `.env`.
 - Persistencia de citas en `data/citas.json`, servida por `php/get_data.php`.
-- Administración de citas, voluntarios, usuarios, teléfonos, reuniones y eventos.
-- Integración de reuniones/eventos con la API de Wiesse & Consultores mediante un proxy PHP.
+- Administración de citas, voluntarios, staff, usuarios, teléfonos, reuniones y eventos.
+- Integración del staff, el blog y reuniones/eventos con las API de Wiesse & Consultores mediante proxies PHP.
 - Consulta autenticada de consultas de contacto y suscriptores del newsletter.
 - Cambio de estado de citas: `Enviado`, `Confirmado`, `Anulado`.
 - Cancelación de reuniones/eventos por cambio de estado, conservando el registro.
@@ -90,6 +90,12 @@ sequenceDiagram
     Proxy-->>Browser: Respuesta JSON
 ```
 
+    ### Mantenimiento del staff
+
+    `staff.html` carga `js/staff-page.js`, que realiza las operaciones CRUD mediante `php/staff_proxy.php`. El proxy valida la sesión de Calendify y reenvía las solicitudes a `STAFF_API_URL` con `STAFF_API_KEY` en `X-API-Key`; la clave nunca se entrega al navegador. Wiesse valida y persiste los registros. Calendify no mantiene una copia local del staff.
+
+    El contrato del API usa `name`, `role`, `description`, `linkedin`, `whatsapp`, `email`, `image`, `status` y `sort_order`. Para desarrollo local, el endpoint es `http://127.0.0.1/wiesse-law/api/staff.php`.
+
 `data/` no debe servirse directamente. En Apache, los archivos `.htaccess` bloquean el acceso web a los JSON; las citas públicas se filtran en `php/get_data.php`. Las escrituras de citas usan bloqueo de archivo (`flock`), pero JSON no ofrece transacciones entre múltiples operaciones ni reemplaza una base de datos.
 
 ## Diagramas como código
@@ -109,6 +115,7 @@ calendify/
 ├── users.html                  # Página privada de usuarios
 ├── volunteers.html             # Página privada de voluntarios
 ├── meetings.html               # CRUD privado de reuniones y eventos
+├── staff.html                  # Mantenimiento privado del staff
 ├── css/
 │   ├── backend.css               # Tema del panel y modo oscuro
 │   ├── main.css                  # Estilos de la página pública
@@ -120,6 +127,7 @@ calendify/
 │   ├── layout.js                 # Fragmentos, sesión y configuración pública
 │   ├── login-redirect.js         # Redirección de sesiones existentes
 │   ├── meetings-page.js          # Reuniones y eventos
+│   ├── staff-page.js             # Mantenimiento del staff
 │   ├── volunteers-page.js        # Consulta de voluntarios
 │   ├── users-page.js             # Búsqueda de usuarios por DNI
 │   ├── phones-page.js            # Agrupación de teléfonos por DNI
@@ -140,6 +148,7 @@ calendify/
 │   ├── save_cita.php             # Validación y escritura de citas
 │   ├── update_estado_cita.php    # Cambio de estado autenticado
 │   ├── meetings_events_proxy.php # Proxy autenticado de reuniones/eventos
+│   ├── staff_proxy.php          # Proxy autenticado del CRUD de staff en Wiesse
 │   └── volunteers_proxy.php     # Proxy de consulta de voluntarios
 ├── resources/
 │   └── login.riv                 # Animación del formulario de acceso
@@ -156,7 +165,7 @@ calendify/
 - Extensiones PHP `json` y `session`.
 - cURL recomendado para llamadas a servicios externos; los proxies incluyen una alternativa basada en streams.
 - Navegador moderno con JavaScript habilitado.
-- Permiso de escritura para el usuario del servidor web sobre `data/citas.json`.
+- Permiso de escritura para el usuario del servidor web sobre los archivos de datos que modifica la aplicación.
 - No se requiere Composer, npm ni motor de base de datos para ejecutar la aplicación.
 
 Si se usa Nginx, los archivos `.htaccess` no se aplican: replica sus reglas de denegación para `data/` y los JSON de `js/` en la configuración del servidor antes de publicar.
@@ -177,6 +186,9 @@ VOLUNTEERS_API_URL="https://wiesse.example.com/api/volunteers.php"
 
 MEETINGS_EVENTS_API_KEY=""
 MEETINGS_EVENTS_API_URL="https://wiesse.example.com/api/meetings-events.php"
+
+STAFF_API_KEY=""
+STAFF_API_URL="http://127.0.0.1/wiesse-law/api/staff.php"
 
 BLOG_POSTS_API_KEY=""
 BLOG_POSTS_API_URL="https://wiesse.example.com/api/blog-posts.php"
@@ -199,6 +211,7 @@ WIESSE_STAFF_LOGO_URL="https://wiesse.example.com/images/logo.png"
 | `RECAPTCHA_SECRET` o `RECAPTCHA_SECRET_KEY` | Verificación de reCAPTCHA en el servidor. | Solo servidor |
 | `VOLUNTEERS_API_KEY`, `VOLUNTEERS_API_URL` | Acceso del proxy de voluntarios a la API Wiesse. | Solo servidor |
 | `MEETINGS_EVENTS_API_KEY`, `MEETINGS_EVENTS_API_URL` | Acceso del proxy de reuniones/eventos a la API Wiesse. La clave debe coincidir en ambos sistemas. | Solo servidor |
+| `STAFF_API_KEY`, `STAFF_API_URL` | Acceso del mantenimiento de staff a la API Wiesse; la clave debe coincidir con `STAFF_API_KEY` del servidor Wiesse. | Solo servidor |
 | `BLOG_POSTS_API_KEY`, `BLOG_POSTS_API_URL` | Acceso del proxy CRUD del blog a la API Wiesse. La clave debe coincidir en ambos sistemas; si se omite, se reutiliza `MEETINGS_EVENTS_API_KEY`. | Solo servidor |
 | `CONTACT_INQUIRIES_API_KEY`, `CONTACT_INQUIRIES_API_URL` | Acceso de solo lectura a las consultas del formulario de contacto. | Solo servidor |
 | `NEWSLETTER_SUBSCRIBERS_API_KEY`, `NEWSLETTER_SUBSCRIBERS_API_URL` | Acceso de solo lectura a las suscripciones del newsletter. | Solo servidor |
@@ -268,6 +281,7 @@ Páginas privadas:
 - `phones.html`
 - `users.html`
 - `volunteers.html`
+- `staff.html`
 - `meetings.html`
 
 Página pública:
@@ -338,7 +352,8 @@ Campos principales:
 | `php/update_estado_cita.php` | `POST` | Cambia el estado de una cita; requiere sesión válida. |
 | `php/volunteers_proxy.php?since=...&until=...&limit=...` | `GET` | Consulta voluntarios mediante la API externa usando la clave configurada en el servidor. Fechas ISO 8601; límite entre 1 y 500. |
 | `php/meetings_events_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy a reuniones/eventos; requiere sesión válida y `MEETINGS_EVENTS_API_KEY`. |
-| `php/blog_posts_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy del CRUD de publicaciones; `GET?assets=1` lista imágenes y videos disponibles. Requiere sesión válida y `BLOG_POSTS_API_KEY` (o `MEETINGS_EVENTS_API_KEY` como alternativa). |
+| `php/blog_posts_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy del CRUD de publicaciones; `GET?assets=1&folder=...` lista imágenes de `staff`, `blog`, `meet` o `reuniones` y videos disponibles. Requiere sesión válida y `BLOG_POSTS_API_KEY` (o `MEETINGS_EVENTS_API_KEY` como alternativa). |
+| `php/staff_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy autenticado usado por `staff.html` para el CRUD Wiesse configurado en `STAFF_API_URL`; requiere `STAFF_API_KEY`. |
 | `php/form_submissions_proxy.php?type=contact-inquiries` o `type=newsletter-subscribers` | `GET` | Consulta formularios y suscriptores; requiere sesión válida y las claves API correspondientes. Paginación de 1 a 500 registros. |
 | `php/auth_login.php` | `POST` | Valida credenciales y, si está configurado, el token de reCAPTCHA; crea una sesión de 60 minutos. |
 | `php/auth_check.php` | `GET` | Informa si la sesión sigue activa. |
@@ -346,6 +361,10 @@ Campos principales:
 | `php/app_config.php` | `GET` | Devuelve únicamente configuración pública del navegador. |
 
 Los endpoints devuelven JSON y códigos HTTP para errores de método, validación, sesión e integración. Los códigos más relevantes para el cliente son `400` (solicitud inválida), `401` (sesión requerida), `405` (método no permitido), `409` (cita duplicada) y `502` (error de upstream).
+
+`staff.html` administra los campos del API Wiesse (`name`, `role`, `description`, `linkedin`, `whatsapp`, `email`, `image`, `status` y `sort_order`). Configura `STAFF_API_KEY` con el mismo valor en Calendify y Wiesse; el endpoint PHP es `http://127.0.0.1/wiesse-law/api/staff.php`. La clave y la llamada al host local permanecen en el servidor PHP.
+
+Los selectores usan el catálogo autenticado de imágenes de Wiesse: Staff y retratos de autor usan `images/staff/`; las publicaciones usan `images/blog/`; los eventos usan `images/meet/`; y las reuniones usan `images/reuniones/`. Al cambiar el tipo de registro, el selector de reuniones/eventos cambia también de carpeta.
 
 En reuniones/eventos, la interfaz cancela mediante `PATCH` del estado a `cancelado`; no elimina el registro de la API. Configura `MEETINGS_EVENTS_API_KEY` en Calendify y Wiesse & Consultores con el mismo valor. Define `MEETINGS_EVENTS_API_URL` con la URL accesible desde el servidor Calendify; la clave solo se envía desde PHP.
 
@@ -360,7 +379,7 @@ Las páginas de Consultas y Suscriptores son de solo lectura. Configura sus URL 
 - Usar HTTPS en producción y mantener actualizado PHP y el servidor web.
 - Subir los `.htaccess` de `data/` y `js/`. En Nginx, traducir sus reglas a la configuración del servidor.
 - Verificar que `data/citas.json`, `data/programacion.json` y `js/*.json` no sean accesibles directamente.
-- `php/update_estado_cita.php` y el proxy de reuniones/eventos exigen una sesión válida. Asegurar que todo endpoint que exponga datos personales aplique autenticación en el servidor; un guard del frontend no es un control de acceso.
+- `php/update_estado_cita.php` y los proxies administrativos exigen una sesión válida. Asegurar que todo endpoint que exponga datos personales aplique autenticación en el servidor; un guard del frontend no es un control de acceso.
 - Mantener las claves API solo en PHP y no devolverlas desde `php/app_config.php`.
 - Dar al proceso PHP permiso de escritura solo sobre los datos que lo requieren; no usar `777`.
 - El formulario de citas es público. Añadir limitación de solicitudes y monitoreo en el servidor antes de exponerlo a tráfico no confiable.

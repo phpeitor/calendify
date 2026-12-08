@@ -64,7 +64,13 @@ if ($method !== 'GET' && $method !== 'DELETE') {
 
 $query = [];
 if ($method === 'GET') {
-  foreach (['id', 'limit', 'offset', 'assets'] as $field) {
+  if (isset($_GET['folder']) &&
+      (!is_string($_GET['folder']) || !in_array($_GET['folder'], ['staff', 'blog', 'meet', 'reuniones'], true))) {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'error' => 'La carpeta de imágenes no es válida']);
+    exit;
+  }
+  foreach (['id', 'limit', 'offset', 'assets', 'folder'] as $field) {
     if (isset($_GET[$field])) {
       $query[$field] = (string)$_GET[$field];
     }

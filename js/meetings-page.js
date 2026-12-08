@@ -6,8 +6,11 @@ document.addEventListener('DOMContentLoaded', function () {
   const typeFilter = document.getElementById('meetings-type-filter');
   const typeInput = document.getElementById('meeting-type');
   const statusInput = document.getElementById('meeting-status');
+  const assetsStatus = document.getElementById('meeting-assets-status');
+  const assetsRefreshButton = document.getElementById('meeting-assets-refresh');
 
-  if (!body || !form || !modal || !search || !typeFilter || !typeInput || !statusInput) return;
+  if (!body || !form || !modal || !search || !typeFilter || !typeInput || !statusInput ||
+      !assetsStatus || !assetsRefreshButton) return;
 
   const fields = {
     id: document.getElementById('meeting-id'),
@@ -50,6 +53,10 @@ document.addEventListener('DOMContentLoaded', function () {
     publicado: 'badge-primary'
   };
   let records = [];
+  let eventImageAssets = [];
+  let reunionImageAssets = [];
+  let imageAssetsLoaded = false;
+  let imageAssetsPromise = null;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>'"]/g, (character) => ({
@@ -80,7 +87,15 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function setImageValue(select, value) {
-    const selectedValue = value || '';
+    const rawValue = value || '';
+    const assets = typeInput.value === 'reunion' ? reunionImageAssets : eventImageAssets;
+    const fileName = rawValue.startsWith('./images/')
+      ? rawValue.slice(rawValue.lastIndexOf('/') + 1)
+      : '';
+    const matchingAsset = fileName
+      ? assets.find((asset) => asset.name === fileName)
+      : null;
+    const selectedValue = matchingAsset ? matchingAsset.path : rawValue;
     const hasOption = Array.from(select.options).some((option) => option.value === selectedValue);
     if (selectedValue && !hasOption) {
       const option = document.createElement('option');
@@ -92,10 +107,107 @@ document.addEventListener('DOMContentLoaded', function () {
     select.value = selectedValue;
   }
 
-  function clearCurrentImageOptions() {
-    [fields.image, fields.thumbnail].forEach((select) => {
-      select.querySelectorAll('[data-current-image]').forEach((option) => option.remove());
+  function setImageOptions(select, assets, emptyLabel, selectedValue) {
+    const currentValue = selectedValue == null ? select.value : selectedValue;
+    const fileName = currentValue.startsWith('./images/')
+      ? currentValue.slice(currentValue.lastIndexOf('/') + 1)
+      : '';
+    const matchingAsset = fileName
+      ? assets.find((asset) => asset.name === fileName)
+      : null;
+    const selected = matchingAsset ? matchingAsset.path : currentValue;
+    const emptyOption = document.createElement('option');
+    emptyOption.value = '';
+    emptyOption.textContent = emptyLabel;
+    select.replaceChildren(emptyOption);
+
+    assets.forEach((asset) => {
+      const option = document.createElement('option');
+      option.value = asset.path;
+      option.textContent = asset.name || asset.path;
+      select.appendChild(option);
     });
+
+    if (selected && !assets.some((asset) => asset.path === selected)) {
+      const option = document.createElement('option');
+      option.value = selected;
+      option.textContent = `Imagen existente: ${selected}`;
+      option.dataset.currentImage = 'true';
+      select.appendChild(option);
+    }
+    select.value = selected;
+  }
+
+  function populateImageOptions(clearInvalidSelection) {
+    const assets = typeInput.value === 'reunion' ? reunionImageAssets : eventImageAssets;
+    [fields.image, fields.thumbnail].forEach((select) => {
+      let selected = select.value;
+      if (clearInvalidSelection && selected && !assets.some((asset) => asset.path === selected)) {
+        selected = '';
+      }
+      setImageOptions(
+        select,
+        assets,
+        select === fields.image ? 'Sin imagen' : 'Sin miniatura',
+        selected
+      );
+    });
+  }
+
+  async function requestImageAssets(folder) {
+    const url = new URL('./php/blog_posts_proxy.php', window.location.href);
+    url.searchParams.set('assets', '1');
+    url.searchParams.set('folder', folder);
+    const response = await fetch(url, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error('El catálogo de imágenes devolvió una respuesta inválida.');
+    }
+    if (!response.ok) {
+      throw new Error(result.error || result.message || 'No se pudieron cargar las imágenes.');
+    }
+    if (!result.data || !Array.isArray(result.data.images)) {
+      throw new Error('La API no devolvió la lista de imágenes esperada.');
+    }
+    return result.data.images.filter((asset) =>
+      asset && typeof asset.path === 'string' && asset.path.startsWith(`./images/${folder}/`)
+    );
+  }
+
+  function loadImageAssets(force) {
+    if (imageAssetsLoaded && !force) return Promise.resolve(true);
+    if (imageAssetsPromise) return imageAssetsPromise;
+
+    assetsStatus.textContent = 'Cargando imágenes...';
+    assetsRefreshButton.disabled = true;
+    imageAssetsPromise = Promise.all([
+      requestImageAssets('meet'),
+      requestImageAssets('reuniones')
+    ]).then(([eventAssets, reunionAssets]) => {
+      eventImageAssets = eventAssets;
+      reunionImageAssets = reunionAssets;
+      imageAssetsLoaded = true;
+      populateImageOptions(false);
+      assetsStatus.textContent =
+        `${eventImageAssets.length} imágenes de eventos y ${reunionImageAssets.length} de reuniones disponibles.`;
+      return true;
+    }).catch((error) => {
+      console.error(error);
+      assetsStatus.textContent = error.message || 'No se pudieron cargar las imágenes.';
+      alertify.error(error.message || 'No se pudieron cargar las imágenes.');
+      return false;
+    }).finally(() => {
+      imageAssetsPromise = null;
+      assetsRefreshButton.disabled = false;
+    });
+    return imageAssetsPromise;
   }
 
   function filteredRecords() {
@@ -184,10 +296,10 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function openForm(record) {
-    clearCurrentImageOptions();
     form.reset();
     fields.id.value = record ? record.id : '';
     typeInput.value = record ? record.type : 'reunion';
+    populateImageOptions(false);
     Object.keys(fields).forEach((key) => {
       if (key === 'id' || !record) return;
       if (key === 'image' || key === 'thumbnail') {
@@ -218,7 +330,14 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('meetings-refresh').addEventListener('click', loadRecords);
   search.addEventListener('input', render);
   typeFilter.addEventListener('change', render);
-  typeInput.addEventListener('change', () => updateStatuses(''));
+  typeInput.addEventListener('change', () => {
+    updateStatuses('');
+    populateImageOptions(true);
+  });
+  assetsRefreshButton.addEventListener('click', () => {
+    imageAssetsLoaded = false;
+    loadImageAssets(true);
+  });
 
   form.addEventListener('submit', async function (event) {
     event.preventDefault();
@@ -271,4 +390,5 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   loadRecords();
+  loadImageAssets(false);
 });

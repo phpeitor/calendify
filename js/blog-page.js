@@ -40,6 +40,7 @@ document.addEventListener('DOMContentLoaded', function () {
   let assetsLoaded = false;
   let assetsPromise = null;
   let imageAssets = [];
+  let authorImageAssets = [];
   let videoAssets = [];
 
   function escapeHtml(value) {
@@ -70,8 +71,15 @@ document.addEventListener('DOMContentLoaded', function () {
     return localDate.toISOString().slice(0, 16);
   }
 
-  function setAssetValue(select, value) {
-    const selectedValue = value == null ? '' : String(value);
+  function setAssetValue(select, value, assets) {
+    const rawValue = value == null ? '' : String(value);
+    const fileName = rawValue.startsWith('./images/')
+      ? rawValue.slice(rawValue.lastIndexOf('/') + 1)
+      : '';
+    const matchingAsset = fileName
+      ? assets.find((asset) => asset.name === fileName)
+      : null;
+    const selectedValue = matchingAsset ? matchingAsset.path : rawValue;
     const hasOption = Array.from(select.options).some((option) => option.value === selectedValue);
     if (selectedValue && !hasOption) {
       const option = document.createElement('option');
@@ -100,7 +108,7 @@ document.addEventListener('DOMContentLoaded', function () {
       select.appendChild(option);
     });
 
-    setAssetValue(select, selectedValue);
+    setAssetValue(select, selectedValue, assets);
   }
 
   function updateAssetVisibility() {
@@ -134,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const imageAsset = imageGroup.classList.contains('d-none') ? null : findAsset(imageAssets, imageSelect.value);
     updateImagePreview(imageAsset, imagePreview, imagePreviewImage, imagePreviewName);
 
-    const authorImageAsset = findAsset(imageAssets, authorImageSelect.value);
+    const authorImageAsset = findAsset(authorImageAssets, authorImageSelect.value);
     updateImagePreview(authorImageAsset, authorImagePreview, authorImagePreviewImage, authorImagePreviewName);
 
     const selectedVideo = videoGroup.classList.contains('d-none') ? null : findAsset(videoAssets, videoSelect.value);
@@ -177,7 +185,10 @@ document.addEventListener('DOMContentLoaded', function () {
       const field = form.elements.namedItem(key);
       if (!field) return;
       if (['image', 'video', 'author_image'].includes(key)) {
-        setAssetValue(field, values[key]);
+        const assets = key === 'image' ? imageAssets
+          : key === 'author_image' ? authorImageAssets
+            : videoAssets;
+        setAssetValue(field, values[key], assets);
       } else {
         field.value = values[key] == null ? '' : String(values[key]);
       }
@@ -263,20 +274,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
     assetsStatus.textContent = 'Cargando imágenes y videos...';
     assetsRefreshButton.disabled = true;
-    assetsPromise = request('./php/blog_posts_proxy.php?assets=1')
-      .then((result) => {
-        if (!result.data || !Array.isArray(result.data.images) || !Array.isArray(result.data.videos)) {
+    assetsPromise = Promise.all([
+      request('./php/blog_posts_proxy.php?assets=1&folder=blog'),
+      request('./php/blog_posts_proxy.php?assets=1&folder=staff')
+    ])
+      .then(([blogAssets, staffAssets]) => {
+        if (!blogAssets.data || !Array.isArray(blogAssets.data.images) || !Array.isArray(blogAssets.data.videos) ||
+            !staffAssets.data || !Array.isArray(staffAssets.data.images)) {
           throw new Error('La API no devolvió las listas de recursos esperadas.');
         }
 
-        imageAssets = result.data.images;
-        videoAssets = result.data.videos;
-        setAssetOptions(form.elements.namedItem('image'), result.data.images, 'Sin imagen');
-        setAssetOptions(form.elements.namedItem('author_image'), result.data.images, 'Sin imagen');
-        setAssetOptions(form.elements.namedItem('video'), result.data.videos, 'Sin video');
+        imageAssets = blogAssets.data.images.filter((asset) =>
+          asset && typeof asset.path === 'string' && asset.path.startsWith('./images/blog/')
+        );
+        authorImageAssets = staffAssets.data.images.filter((asset) =>
+          asset && typeof asset.path === 'string' && asset.path.startsWith('./images/staff/')
+        );
+        videoAssets = blogAssets.data.videos;
+        setAssetOptions(form.elements.namedItem('image'), imageAssets, 'Sin imagen');
+        setAssetOptions(form.elements.namedItem('author_image'), authorImageAssets, 'Sin imagen');
+        setAssetOptions(form.elements.namedItem('video'), videoAssets, 'Sin video');
         updateAssetPreviews();
         assetsLoaded = true;
-        assetsStatus.textContent = `${result.data.images.length} imágenes y ${result.data.videos.length} videos disponibles.`;
+        assetsStatus.textContent = `${imageAssets.length} imágenes de blog, ${authorImageAssets.length} retratos y ${videoAssets.length} videos disponibles.`;
         return true;
       })
       .catch((error) => {
