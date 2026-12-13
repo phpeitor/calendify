@@ -16048,13 +16048,17 @@ function hm() {
 var ei = hm();
 const au = "State Machine 1",
 	dm = "rabbit",
-	Hd = "Login",
+	Hd = "Iniciar sesión",
 	vm = (rt = {}) => {
+		const [showPassword, setShowPassword] = hl.useState(false);
+		const [ready, setReady] = hl.useState(false);
+		const [dark, setDark] = hl.useState(false);
+		const icon = name => Rn.jsx("i", { className: "ri-" + name + "-line", "aria-hidden": true });
 		const {
 			rive: I,
 			RiveComponent: Xt
 		} = ei.useRive({
-			src: "./resources/login.riv",
+			src: "./resources/login.riv?v=wiesse1",
 			artboard: "Harold",
 			stateMachines: au,
 			autoplay: !0,
@@ -16120,7 +16124,8 @@ const au = "State Machine 1",
 		});
 		hl.useEffect(() => {
 			it?.current && !Ct && at(it.current.offsetWidth / 100)
-		}, [it]);
+			if (ready) it.current?.focus({ preventScroll: true });
+		}, [ready]);
 		hl.useEffect(() => {
 			if (isFocus && isFocus.type === "Boolean" && !B.trim().length) setBooleanInput(isFocus, !1)
 		}, [B]);
@@ -16169,8 +16174,9 @@ const au = "State Machine 1",
 				const usuario = B.trim();
 				const password = Ht;
 
-				if (!usuario || !password) {
+				if (!usuario || !password.trim()) {
 					_setShowReq(!0);
+					e.currentTarget.elements.namedItem(!usuario ? "username" : "password").focus();
 					playAnimation("Angry");
 					return;
 				}
@@ -16214,24 +16220,38 @@ const au = "State Machine 1",
 			};
 
 		return Rn.jsx("div", {
-			className: "login-form-component-root",
+			className: dark ? "login dark" : "login",
 			children: Rn.jsxs("div", {
 				className: "login-form-wrapper",
-				children: [Rn.jsx("div", {
+				children: [Rn.jsxs("div", {
 					className: "rive-wrapper",
-					children: Rn.jsx(Xt, {
-						className: "rive-container"
-					})
-				}), Rn.jsx("div", {
+					"aria-hidden": true,
+					children: [
+						Rn.jsx(Xt, { className: "rive-container" }),
+						Rn.jsxs("div", { className: "topics", children: ["Citas", "Reuniones", "Equipo"].map(text => Rn.jsx("span", {children: text}, text)) }),
+						Rn.jsxs("div", { className: "caption", children: [icon("calendar-check"), "Wiesse & Consultores"] })
+					]
+				}), Rn.jsxs("div", {
 					className: "form-container",
-					children: Rn.jsxs("form", {
-						onSubmit: Gt,
-						children: [Rn.jsx("label", {
-							children: Rn.jsx("input", {
+					children: [
+						Rn.jsxs("header", { children: [
+							Rn.jsxs("a", { href: "./index.html", children: [icon("calendar-2"), "Calendify"] }),
+							Rn.jsx("span", { className: "step", children: ready ? "2 / 2 · Ingreso" : "1 / 2 · Verificación" }),
+							Rn.jsx("button", { type: "button", className: "theme", "aria-label": dark ? "Activar tema claro" : "Activar tema oscuro", onClick: () => setDark(!dark), children: icon(dark ? "sun" : "moon") })
+						]}),
+						!ready ? Rn.jsx(Verification, { getRecaptchaToken, onReady: () => setReady(true) }) : Rn.jsxs("form", {
+						onSubmit: Gt, noValidate: true,
+						children: [
+							Rn.jsx("h1", { children: "Inicia sesión" }),
+							Rn.jsx("p", { children: "Accede a tu agenda de citas y reuniones." }),
+							Rn.jsx("label", { htmlFor: "username", children: "Usuario" }),
+							Rn.jsxs("div", { className: "field", children: [icon("user"), Rn.jsx("input", {
+								id: "username", autoComplete: "username", required: true,
+								"aria-invalid": _showReq && !B.trim(),
 								type: "text",
 								className: "form-username" + (_showReq && !B.trim() ? " input-error" : ""),
 								name: "username",
-								placeholder: "Username",
+								placeholder: "Ingresa tu usuario",
 								maxLength: 33,
 								onFocus: Yt,
 								value: B,
@@ -16241,13 +16261,15 @@ const au = "State Machine 1",
 									setBooleanInput(isPassword, !!Ht.trim().length);
 								},
 								ref: it
-							})
-						}), Rn.jsx("label", {
-							children: Rn.jsx("input", {
-								type: "password",
+							})] }),
+							Rn.jsx("label", { htmlFor: "password", children: "Contraseña" }),
+							Rn.jsxs("div", { className: "field", children: [icon("lock-2"), Rn.jsx("input", {
+								id: "password", autoComplete: "current-password", required: true,
+								"aria-invalid": _showReq && !Ht.trim(),
+								type: showPassword ? "text" : "password",
 								className: "form-pass" + (_showReq && !Ht.trim() ? " input-error" : ""),
 								name: "password",
-								placeholder: "Password",
+								placeholder: "Ingresa tu contraseña",
 								maxLength: 12,
 								value: Ht,
 								onFocus: () => {
@@ -16265,17 +16287,26 @@ const au = "State Machine 1",
 									setBooleanInput(isPassword, !!Dt.target.value.trim().length);
 									setNumberInput(eyeTrack, Dt.target.value.trim().length)
 								}
-							})
-						}), Rn.jsx("button", {
+							}), Rn.jsx("button", {
+								type: "button", "aria-label": showPassword ? "Ocultar contraseña" : "Mostrar contraseña",
+								onClick: () => setShowPassword(!showPassword),
+								children: icon(showPassword ? "eye-off" : "eye")
+							})] }),
+						_showReq && (!B.trim() || !Ht.trim()) && Rn.jsx("small", { role: "alert", children: !B.trim() && !Ht.trim() ? "Completa tu usuario y contraseña." : !B.trim() ? "Ingresa tu usuario." : "Ingresa tu contraseña." }),
+						Rn.jsxs("button", {
 							className: "login-btn",
-								disabled: isChecking,
-							children: Y
+							disabled: isChecking,
+							children: [Y, icon(isChecking ? "loader-4" : "arrow-right")]
 						})]
-					})
+					}),
+					Rn.jsxs("footer", { children: ["© " + new Date().getFullYear() + " Calendify", Rn.jsxs("span", {children: [icon("shield-check"), "Acceso seguro"]})] })]
 				})]
 			})
 		})
 	};
+
+import { createVerification } from "./login-verification.js?v=2";
+const Verification = createVerification(hl);
 
 function mm() {
 	return Rn.jsx("div", {
