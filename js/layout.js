@@ -70,16 +70,62 @@ async function loadWiesseStaffConfig() {
   document.querySelectorAll('[data-wiesse-staff-link]').forEach((link) => {
     link.href = pageUrl.href;
   });
-  document.querySelectorAll('[data-wiesse-staff-image]').forEach((image) => {
-    image.src = new URL(image.dataset.wiesseStaffImage, imageBaseUrl).href;
-    image.hidden = false;
-  });
   if (logoUrl) {
     document.querySelectorAll('[data-wiesse-logo]').forEach((image) => {
       image.src = logoUrl.href;
       image.hidden = false;
     });
   }
+
+  const list = document.querySelector('[data-staff-list]');
+  const count = document.querySelector('[data-staff-count]');
+  const template = document.getElementById('staff-card');
+  let request;
+  async function refreshStaff() {
+    request?.abort();
+    request = new AbortController();
+    const { signal } = request;
+    try {
+      const cards = document.createDocumentFragment();
+      let offset = 0;
+      do {
+        const response = await fetch(`./php/staff_proxy.php?view=navbar&limit=500&offset=${offset}`, {
+          cache: 'no-store', signal
+        });
+        if (!response.ok) throw new Error('Staff no disponible');
+        const { data, next } = await response.json();
+        for (const member of data) {
+          const card = template.content.firstElementChild.cloneNode(true);
+          card.href = pageUrl.href;
+          card.querySelector('h6').textContent = member.name;
+          card.querySelector('small').textContent = member.role || '';
+          const image = card.querySelector('img');
+          if (member.image) {
+            const path = member.image.replace(/^\.\/images\/(staff\/)?/, '');
+            const url = new URL(path, imageBaseUrl);
+            if (['http:', 'https:'].includes(url.protocol)) {
+              image.onload = () => { image.hidden = false; };
+              image.src = url.href;
+            }
+          }
+          cards.append(card);
+        }
+        offset = next;
+      } while (offset != null);
+      if (signal.aborted) return;
+      const total = cards.childElementCount;
+      count.textContent = String(total);
+      count.hidden = false;
+      list.replaceChildren(total ? cards : 'No hay integrantes activos.');
+    } catch (error) {
+      if (signal.aborted) return;
+      count.hidden = true;
+      list.textContent = 'No se pudo cargar el staff.';
+      console.error(error);
+    }
+  }
+  document.addEventListener('calendify:staff-updated', refreshStaff);
+  await refreshStaff();
 }
 
 function isPublicIndexPage() {
@@ -159,6 +205,8 @@ async function loadLayoutFragments() {
     bindLogout();
     loadSessionUser();
     loadWiesseStaffConfig().catch((error) => {
+      const list = document.querySelector('[data-staff-list]');
+      if (list) list.textContent = 'No se pudo cargar el staff.';
       console.error('No se pudo configurar el enlace o las imágenes del staff:', error);
     });
   } catch (error) {

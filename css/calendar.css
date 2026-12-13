@@ -1,0 +1,92 @@
+#calendar1 {
+  --ink: #173452;
+  --line: #dbe4ed;
+  --surface: #f4f7fb;
+  --highlight: #e6f1ff;
+  --accent: #205994;
+  container-type: inline-size;
+}
+
+.dark #calendar1 {
+  --ink: #e1ebfa;
+  --line: #454f60;
+  --surface: #303846;
+  --highlight: #223f60;
+  --accent: #326ba8;
+}
+
+#calendar1 .fc-header-toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
+  overflow: visible;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+#calendar1 .fc-toolbar h2 {
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+#calendar1 .fc-toolbar .fc-button {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-size: .85rem;
+  font-weight: 600;
+  padding: .55em .8em;
+  box-shadow: none;
+}
+
+#calendar1 .fc-button .fc-icon { color: inherit; }
+#calendar1 .fc-button:enabled:hover { background: var(--highlight); }
+#calendar1 .fc-toolbar .fc-button.fc-button-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+#calendar1 .fc-button:focus-visible {
+  outline: 2px solid #518fd4;
+  outline-offset: 2px;
+}
+
+#calendar1 th, #calendar1 td, #calendar1 .fc-row {
+  border-color: var(--line);
+}
+#calendar1 .fc-day-header, #calendar1 .fc-list-heading td {
+  background: var(--surface);
+  color: var(--ink);
+  padding: 10px 0;
+  font-size: .8rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+#calendar1 .fc-day-number {
+  color: var(--ink);
+  padding: 5px 8px;
+  font-weight: 500;
+}
+#calendar1 td.fc-today { background-color: var(--highlight); }
+#calendar1 .fc-today .fc-day-number {
+  background: var(--accent);
+  color: white;
+  border-radius: 5px;
+  font-weight: 600;
+}
+
+@container (max-width: 760px) {
+  #calendar1 .fc-center {
+    order: -1;
+    width: 100%;
+  }
+}
+@container (max-width: 460px) {
+  #calendar1 .fc-header-toolbar {
+    flex-direction: column;
+    align-items: center;
+  }
+  #calendar1 .fc-toolbar .fc-button { padding: .55em .5em; }
+  #calendar1 .fc-day-header { font-size: .72rem; }
+}

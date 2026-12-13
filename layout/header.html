@@ -14,10 +14,7 @@
                 <div class="iq-menu-horizontal">
                     <nav class="iq-sidebar-menu">
                         <div class="iq-sidebar-logo d-flex align-items-center justify-content-between">
-                            <a href="./index.html" class="header-logo">
-                                <img src="./images/logo.gif" class="img-fluid rounded-normal" alt="logo">
-                            </a>
-                            <a href="#" class="mt-2 badge border border-danger text-danger">Calendify</a>
+                            <span class="font-weight-bold">Menú</span>
                             <div class="iq-menu-bt-sidebar">
                                 <button type="button" class="wrapper-menu sidebar-menu-toggle" aria-label="Cerrar menú" aria-expanded="true">
                                     <span class="menu-toggle-lines" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -104,7 +101,7 @@
                                 <a href="#" class="search-toggle dropdown-toggle" id="dropdownMenuButton2" data-toggle="dropdown"
                                     aria-haspopup="true" aria-expanded="false">
                                     <i class="ri-team-line" aria-hidden="true"></i>
-                                    <span class="badge badge-primary count-mail rounded-circle">3</span>
+                                    <span class="badge badge-primary count-mail rounded-circle" data-staff-count hidden></span>
                                     <span class="bg-primary"></span>
                                 </a>
                                 <div class="iq-sub-dropdown dropdown-menu" aria-labelledby="dropdownMenuButton2">
@@ -113,41 +110,18 @@
                                             <div class="cust-title p-3">
                                                 <h5 class="mb-0">Staff de Wiesse &amp; Consultores</h5>
                                             </div>
-                                            <div class="p-2">
-                                                <a data-wiesse-staff-link target="_blank" rel="noopener noreferrer" class="iq-sub-card">
+                                            <div class="p-2" data-staff-list style="max-height: 50vh; overflow-y: auto" aria-live="polite">Cargando staff...</div>
+                                            <template id="staff-card">
+                                                <a target="_blank" rel="noopener noreferrer" class="iq-sub-card">
                                                     <div class="media align-items-center cust-card p-2">
-                                                        <div class="">
-                                                            <img class="avatar-40 rounded-small" data-wiesse-staff-image="h3-team1.jpg" alt="Carlos David Wiesse Crespo" hidden>
-                                                        </div>
-                                                        <div class="media-body ml-3"> 
-                                                            <h6 class="mb-0">Carlos David Wiesse Crespo</h6>
-                                                            <small class="mb-0 badge badge-pill border border-success text-success">Socio Fundador</small>
+                                                        <img class="avatar-40 rounded-small mr-3" alt="" hidden>
+                                                        <div class="media-body">
+                                                            <h6 class="mb-0"></h6>
+                                                            <small class="text-muted"></small>
                                                         </div>
                                                     </div>
                                                 </a>
-                                                <a data-wiesse-staff-link target="_blank" rel="noopener noreferrer" class="iq-sub-card">
-                                                    <div class="media align-items-center cust-card p-2">
-                                                        <div class="">
-                                                            <img class="avatar-40 rounded-small" data-wiesse-staff-image="h3-team2.jpg" alt="Milene Alanis Wiesse Zapata" hidden>
-                                                        </div>
-                                                        <div class="media-body ml-3">
-                                                            <h6 class="mb-0">Milene Alanis Wiesse Zapata</h6>
-                                                            <small class="mb-0 badge badge-pill border border-info text-info">Coach de Prácticas</small>
-                                                        </div>
-                                                    </div>
-                                                </a>
-                                                <a data-wiesse-staff-link target="_blank" rel="noopener noreferrer" class="iq-sub-card">
-                                                    <div class="media align-items-center cust-card p-2">
-                                                        <div class="">
-                                                            <img class="avatar-40 rounded-small" data-wiesse-staff-image="h3-team3.jpg" alt="Traicy Jazmín De la Cruz Galán" hidden>
-                                                        </div>
-                                                        <div class="media-body ml-3">
-                                                            <h6 class="mb-0">Traicy Jazmín De la Cruz Galán</h6>
-                                                            <small class="mb-0 badge badge-pill border border-danger text-danger">Practicante Legal</small>
-                                                        </div>
-                                                    </div>
-                                                </a>
-                                            </div>
+                                            </template>
                                             <a class="right-ic btn-block position-relative p-3 border-top text-center" data-wiesse-staff-link target="_blank" rel="noopener noreferrer" role="button">
                                                 Ver todo el staff
                                             </a>

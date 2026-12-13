@@ -6,15 +6,17 @@ header('Cache-Control: no-store');
 
 require __DIR__ . '/env.php';
 
-session_start();
-$expiresAt = (int)($_SESSION['calendify_expires_at'] ?? 0);
-if (empty($_SESSION['calendify_auth']) || $expiresAt <= time()) {
-  http_response_code(401);
-  echo json_encode(['ok' => false, 'error' => 'Sesión requerida']);
-  exit;
-}
-
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$publicList = $method === 'GET' && ($_GET['view'] ?? '') === 'navbar' && !isset($_GET['id']);
+if (!$publicList) {
+  session_start();
+  $expiresAt = (int)($_SESSION['calendify_expires_at'] ?? 0);
+  if (empty($_SESSION['calendify_auth']) || $expiresAt <= time()) {
+    http_response_code(401);
+    echo json_encode(['ok' => false, 'error' => 'Sesión requerida']);
+    exit;
+  }
+}
 $allowedMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 if (!in_array($method, $allowedMethods, true)) {
   header('Allow: GET, POST, PUT, PATCH, DELETE');
@@ -32,7 +34,7 @@ if ($apiUrl === '' || !is_array($urlParts) ||
   echo json_encode(['ok' => false, 'error' => 'STAFF_API_URL no es una URL válida']);
   exit;
 }
-if ($apiKey === '') {
+if (!$publicList && $apiKey === '') {
   http_response_code(500);
   echo json_encode(['ok' => false, 'error' => 'STAFF_API_KEY no configurado']);
   exit;
@@ -81,10 +83,10 @@ if ($method !== 'GET' && $method !== 'DELETE') {
   }
 }
 
-$headers = [
-  'Accept: application/json',
-  'X-API-Key: ' . $apiKey
-];
+$headers = ['Accept: application/json'];
+if (!$publicList) {
+  $headers[] = 'X-API-Key: ' . $apiKey;
+}
 if ($rawBody !== '') {
   $headers[] = 'Content-Type: application/json';
 }
@@ -130,7 +132,7 @@ if ($body === false || $body === '') {
   echo json_encode([
     'ok' => false,
     'error' => 'No se pudo consultar la API del staff',
-    'detail' => $requestError
+    'detail' => $publicList ? null : $requestError
   ]);
   exit;
 }
@@ -146,5 +148,22 @@ if (!is_array($decoded) || json_last_error() !== JSON_ERROR_NONE) {
   exit;
 }
 
+if ($publicList) {
+  if ($httpCode >= 400 || !is_array($decoded['data'] ?? null)) {
+    http_response_code(502);
+    echo json_encode(['error' => 'No se pudo cargar el staff']);
+    exit;
+  }
+  $members = [];
+  foreach ($decoded['data'] as $member) {
+    if (($member['status'] ?? '') === 'activo') {
+      $members[] = array_intersect_key($member, ['name' => true, 'role' => true, 'image' => true]);
+    }
+  }
+  $decoded = [
+    'data' => $members,
+    'next' => !empty($decoded['has_more']) && $decoded['data'] ? $offset + count($decoded['data']) : null
+  ];
+}
 http_response_code($httpCode >= 400 ? $httpCode : 200);
 echo json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
