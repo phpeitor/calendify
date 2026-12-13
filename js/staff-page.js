@@ -316,6 +316,7 @@ document.addEventListener('DOMContentLoaded', function () {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formPayload())
       });
+      document.dispatchEvent(new Event('calendify:staff-updated'));
       closeModal();
       if (await loadMembers()) {
         setStatus(result.message || 'Integrante guardado correctamente.', false);
@@ -349,6 +350,7 @@ document.addEventListener('DOMContentLoaded', function () {
         body: JSON.stringify({ status: 'inactivo' })
       });
       member.status = 'inactivo';
+      document.dispatchEvent(new Event('calendify:staff-updated'));
       render();
       setStatus(result.message || 'Integrante marcado como inactivo.', false);
     } catch (error) {

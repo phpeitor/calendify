@@ -1,0 +1,12 @@
+@media screen and (min-width: 992px) {
+  html { zoom: .9; }
+
+  body, .content-page {
+    min-height: calc(100vh / .9);
+  }
+
+  .iq-menu-horizontal {
+    height: auto;
+    bottom: 0;
+  }
+}

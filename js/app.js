@@ -184,6 +184,7 @@
             jQuery('.nav-menu-toggle, .sidebar-menu-toggle')
                 .attr('aria-expanded', String(isOpen))
                 .attr('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
+            document.querySelector(isOpen ? '.sidebar-menu-toggle' : '.nav-menu-toggle')?.focus({ preventScroll: true });
         });
 
 
@@ -859,6 +860,22 @@
             });
 
             calendar1 = new FullCalendar.Calendar(calendarEl, {
+                locale: "es-PE",
+                buttonText: {
+                    today: "Hoy", month: "Mes", week: "Semana", day: "Día",
+                    list: "Agenda", prev: "Anterior", next: "Siguiente"
+                },
+                allDayText: "Todo el día",
+                eventLimitText: "más",
+                noEventsMessage: "No hay citas en este período.",
+                datesRender: function () {
+                    const title = calendarEl.querySelector(".fc-header-toolbar h2");
+                    if (title) {
+                        // Incluye los dos meses cuando la semana cruza de mes.
+                        title.textContent = title.textContent.replace(/\b(?!de\b)[a-z]+/gi,
+                            word => word[0].toUpperCase() + word.slice(1));
+                    }
+                },
                 selectable: true,
                 plugins: ["timeGrid", "dayGrid", "list", "interaction"],
                 timeZone: "UTC",

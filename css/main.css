@@ -132,46 +132,6 @@
   background: currentColor;
 }
 
-.sidebar-menu-toggle {
-  display: none !important;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #465af7;
-  cursor: pointer;
-}
-
-.sidebar-menu-toggle .menu-toggle-lines {
-  width: 22px;
-}
-
-.sidebar-menu-toggle .menu-toggle-lines span {
-  background: currentColor;
-}
-
-body.sidebar-main .iq-menu-bt-sidebar .sidebar-menu-toggle {
-  display: inline-flex !important;
-  position: relative;
-  z-index: 11;
-}
-
-.iq-menu-horizontal .iq-menu-bt-sidebar {
-  display: none;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 60px;
-  padding: 10px 16px;
-}
-
-body.sidebar-main .iq-menu-horizontal .iq-menu-bt-sidebar {
-  display: flex;
-}
-
 .sidebar-menu-toggle:focus-visible,
 .nav-menu-toggle:focus-visible {
   outline: 3px solid rgba(70, 90, 247, 0.4);
@@ -183,9 +143,49 @@ body.sidebar-main .iq-menu-horizontal .iq-menu-bt-sidebar {
 }
 
 body.sidebar-main .nav-menu-toggle {
-  position: relative;
-  z-index: 11;
+  visibility: hidden;
 }
+
+.iq-menu-horizontal .iq-sidebar-menu .iq-sidebar-logo {
+  display: flex !important;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(130, 145, 165, .24);
+}
+
+body.sidebar-main .iq-sidebar-logo .iq-menu-bt-sidebar {
+  margin: 0 0 0 auto;
+}
+
+.iq-top-navbar .iq-sidebar-logo .sidebar-menu-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(70, 90, 247, .09);
+  color: #465af7;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.dark .iq-sidebar-logo .sidebar-menu-toggle { color: #aeb8ff; }
+.iq-sidebar-logo .sidebar-menu-toggle:hover { background: rgba(70, 90, 247, .18); }
+.sidebar-menu-toggle .menu-toggle-lines { display: grid; }
+.sidebar-menu-toggle .menu-toggle-lines::before,
+.sidebar-menu-toggle .menu-toggle-lines::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.sidebar-menu-toggle .menu-toggle-lines::after { transform: rotate(-45deg); }
 
 @media (min-width: 1300px) and (max-width: 1899px) {
   .iq-top-navbar .iq-navbar-custom .iq-navbar-logo {
