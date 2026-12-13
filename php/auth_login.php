@@ -126,6 +126,12 @@ if ($recaptchaSecret !== '') {
   }
 }
 
+// La comprobación previa nunca autentica ni sustituye la validación del login.
+if (($input['verifyOnly'] ?? false) === true) {
+  echo json_encode(['ok' => true, 'verified' => $recaptchaSecret !== '']);
+  exit;
+}
+
 if (!hash_equals($validUser, $usuario) || !hash_equals($validPass, $password)) {
   http_response_code(401);
   echo json_encode(['ok' => false, 'error' => 'Credenciales incorrectas ❗']);
