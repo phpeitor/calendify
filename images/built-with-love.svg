@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="167" height="28" role="img" aria-label="Built with love">
+  <title>Built with love</title>
+  <g shape-rendering="crispEdges">
+    <rect width="112" height="28" fill="#555"/>
+    <rect x="112" width="55" height="28" fill="#c62850"/>
+  </g>
+  <path fill="#ff809b" d="M16 20.5 10.1 14.6C6.3 10.5 11.9 5.1 16 9.5 20.1 5.1 25.7 10.5 21.9 14.6Z"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="100">
+    <text transform="scale(.1)" x="645" y="175" textLength="710">BUILT WITH</text>
+    <text transform="scale(.1)" x="1395" y="175" textLength="310" font-weight="bold">LOVE</text>
+  </g>
+</svg>
