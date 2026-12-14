@@ -315,13 +315,19 @@ Estados esperados:
 Los JSON viven en `data/` y no se pueden abrir por URL (`403`). Se sirven con `php/get_data.php?file=<nombre>`:
 
 - Con sesión activa: devuelve el JSON completo.
-- Sin sesión: `citas` se devuelve saneado, solo con `profesional`, `fecha_cita`, `start`, `end` y `estado` (sin DNI, teléfono, correo, nombre, dirección, comentario ni `createdAt`).
-- `programacion` se devuelve completo (no contiene datos personales).
+- Sin sesión, `citas` devuelve únicamente `staff_id`, `profesional`, `fecha_cita`, `start`, `end` y `estado`.
+- `programacion` devuelve las agendas habilitadas del staff activo en `professionals`.
 - `file` fuera de `citas` / `programacion` responde `400`.
 
 ### Programación
 
-La programación base se define en `data/programacion.json`. Desde ahí se generan rangos de disponibilidad por profesional y se excluyen fechas bloqueadas o feriados configurados.
+En el menú **Programación**, el personal con sesión activa puede editar el horario del profesional, los días de atención y los cierres por fecha o rango. La vista anual cuenta días de atención, incluidos los ya transcurridos, sin descontar reservas. Los cambios se publican al pulsar **Guardar cambios** y se conservan en `data/programacion.json`. El servidor necesita permisos para crear y reemplazar archivos en `data/`.
+
+Cada profesional tiene un registro independiente por año en `professionals[].years`. El selector permite editar el año actual y el siguiente. Los años nuevos empiezan sin reservas habilitadas. Puedes copiar horario, días, duración y color del año anterior antes de guardar. Se respetan los feriados registrados en 2026. Desde 2027, `php/schedule.php` calcula los feriados nacionales de Perú, incluidos Jueves y Viernes Santo mediante `easter_days` (extensión Calendar de PHP). Revisar las fechas fijas si cambia la normativa. Desmarcar un feriado permite atender ese día si coinciden el horario semanal y los demás bloqueos.
+
+Selecciona un integrante activo, define su horario, duración en minutos, color y feriados, marca **Aceptar nuevas reservas** y guarda. Cada agenda se identifica por `staff_id`. Los nuevos integrantes comienzan sin disponibilidad pública. Al desactivar un integrante se conserva su configuración. El calendario y el guardado consultan la API pública definida en `STAFF_API_URL`. Si falla, se interrumpen las nuevas reservas hasta recuperar la conexión.
+
+Los turnos comienzan a la hora de apertura y deben terminar a más tardar al cierre. Se permiten reservas simultáneas para profesionales distintos. Las citas guardan el ID y el nombre al reservar. Las antiguas de Dr. Carlos Wiesse Crespo se vinculan a `staff-carlos-wiesse` al leerlas sin reescribir el historial. Para probar las reglas sin guardar datos, ejecutar `php tests/schedule.php`.
 
 ### Citas
 
@@ -348,7 +354,8 @@ Campos principales:
 | Endpoint | Método | Responsabilidad / control |
 | --- | --- | --- |
 | `php/get_data.php` con `file=citas` o `file=programacion` | `GET` | Lectura permitida de JSON. Las citas se filtran para sesiones no autenticadas. |
-| `php/save_cita.php` | `POST` | Valida y registra una cita; responde `409` cuando ya existe el mismo inicio para el profesional y fecha. |
+| `php/programacion.php` | `GET`, `PUT` | Consulta y edición de la programación con sesión activa. |
+| `php/save_cita.php` | `POST` | Recibe `staff_id` y valida la disponibilidad. Responde `409` si el horario no está habilitado o se cruza con otra cita del profesional. |
 | `php/update_estado_cita.php` | `POST` | Cambia el estado de una cita; requiere sesión válida. |
 | `php/volunteers_proxy.php?since=...&until=...&limit=...` | `GET` | Consulta voluntarios mediante la API externa usando la clave configurada en el servidor. Fechas ISO 8601; límite entre 1 y 500. |
 | `php/meetings_events_proxy.php` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | Proxy a reuniones/eventos; requiere sesión válida y `MEETINGS_EVENTS_API_KEY`. |

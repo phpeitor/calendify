@@ -16052,6 +16052,15 @@ const au = "State Machine 1",
 	vm = (rt = {}) => {
 		const [showPassword, setShowPassword] = hl.useState(false);
 		const [ready, setReady] = hl.useState(false);
+		hl.useLayoutEffect(() => {
+			if (!ready || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+			const context = window.gsap.context(() => {
+				window.gsap.from('.login form > *', {
+					y: 12, opacity: 0, duration: .35, stagger: .035, ease: 'power2.out', clearProps: 'opacity,transform'
+				});
+			});
+			return () => context.revert();
+		}, [ready]);
 		const [dark, setDark] = hl.useState(false);
 		const icon = name => Rn.jsx("i", { className: "ri-" + name + "-line", "aria-hidden": true });
 		const {
@@ -16061,7 +16070,7 @@ const au = "State Machine 1",
 			src: "./resources/login.riv?v=wiesse1",
 			artboard: "Harold",
 			stateMachines: au,
-			autoplay: !0,
+			autoplay: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 			autoBind: !0,
 			layout: new ei.Layout({
 				fit: ei.Fit.Cover,
@@ -16305,7 +16314,7 @@ const au = "State Machine 1",
 		})
 	};
 
-import { createVerification } from "./login-verification.js?v=2";
+import { createVerification } from "./login-verification.js?v=6";
 const Verification = createVerification(hl);
 
 function mm() {

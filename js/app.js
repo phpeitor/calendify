@@ -477,77 +477,77 @@
             let programacionData = null;
             let calendar1 = null;
 
+            const filter = document.getElementById('calendar-professional');
+            function updateDuration() {
+                if (!programacionData) return;
+                const visible = programacionData.professionals.filter(p => !filter.value || p.staff_id === filter.value);
+                const year = calendar1 ? calendar1.getDate().getUTCFullYear() : new Date().getFullYear();
+                const durations = [...new Set(visible.filter(p => Number(p.dailySchedule.startDate.slice(0,4)) === year).map(p => p.duration))];
+                document.getElementById('appointment-duration').textContent = durations.length
+                    ? durations.sort((a,b) => a-b).join(' / ') + ' min' : 'Sin horarios publicados';
+            }
             function rebuildCalendarEvents() {
                 if (!programacionData) return;
-
-                const explicitEvents = (programacionData.events || []).map(e => {
-                    const out = { ...e };
-                    if (!out.title && out.profesional) out.title = out.profesional;
-                    return out;
-                });
-
-                const citaEvents = (citasData || []).map(ev => {
-                    const fecha = (ev.fecha_cita || '').slice(0, 10);
-                    const startHH = String(ev.start || '').slice(0, 5);
-                    const endHH = String(ev.end || '').slice(0, 5);
-                    if (!fecha || !startHH || !endHH) return null;
-                    return {
-                        profesional: ev.profesional,
-                        title: `${ev.nombre || 'Cita'} • ${ev.profesional || 'Profesional'}`,
-                        start: `${fecha}T${startHH}:00`,
-                        end: `${fecha}T${endHH}:00`,
-                        color: '#28a745',
-                        textColor: '#ffffff',
-                        allDay: false
-                    };
-                }).filter(Boolean);
-
-                const holidayDates = new Set(
-                    explicitEvents
-                        .filter(e => e.allDay || e.title === 'FERIADO')
-                        .map(e => (e.start || '').slice(0, 10))
-                        .filter(Boolean)
-                );
-
-                let generatedEvents = [];
-                if (programacionData.dailySchedule) {
-                    const { profesional, title, startDate, endDate, startTime, endTime, color } = programacionData.dailySchedule;
-                    if (profesional && startDate && endDate && startTime && endTime) {
-                        const start = new Date(`${startDate}T00:00:00`);
-                        const end = new Date(`${endDate}T00:00:00`);
-                        const pad = n => String(n).padStart(2, '0');
-
-                        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-                            const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-                            if (holidayDates.has(dateStr)) continue;
-                            generatedEvents.push({
-                                profesional,
-                                title: title || profesional,
-                                start: `${dateStr}T${startTime}`,
-                                end: `${dateStr}T${endTime}`,
-                                color: color || '#17a2b8'
-                            });
-                        }
+                const visible = programacionData.professionals.filter(p => !filter.value || p.staff_id === filter.value);
+                updateDuration();
+                const available = [];
+                const workdays = new Set();
+                const closed = new Map();
+                for (const person of visible) {
+                    const daily = person.dailySchedule;
+                    const holidays = new Set();
+                    for (const event of person.events) {
+                        if (!event.allDay) continue;
+                        holidays.add(event.start);
+                        closed.set(event.start, event);
+                    }
+                    const d = new Date(daily.startDate);
+                    const last = new Date(daily.endDate);
+                    for (; d <= last; d.setUTCDate(d.getUTCDate() + 1)) {
+                        const date = d.toISOString().slice(0,10);
+                        if (holidays.has(date) || !person.weekdays.includes(d.getUTCDay() || 7)) continue;
+                        workdays.add(date);
+                        available.push({
+                            staff_id: person.staff_id, duration: person.duration,
+                            profesional: daily.profesional, title: daily.profesional,
+                            start: date + 'T' + daily.startTime, end: date + 'T' + daily.endTime,
+                            color: daily.color
+                        });
                     }
                 }
-
-                eventsData = [...generatedEvents, ...explicitEvents, ...citaEvents];
-
+                const bookings = citasData.filter(ev => !filter.value || ev.staff_id === filter.value)
+                    .filter(ev => ev.fecha_cita && ev.start && ev.end).map(ev => ({
+                        staff_id: ev.staff_id, isBooking: true,
+                        title: (ev.nombre || 'Cita') + ' • ' + ev.profesional,
+                        start: ev.fecha_cita + 'T' + ev.start.slice(0,5),
+                        end: ev.fecha_cita + 'T' + ev.end.slice(0,5),
+                        color: '#218552', textColor: '#ffffff', allDay: false
+                    }));
+                const closures = [...closed.values()].filter(event => !workdays.has(event.start));
+                eventsData = [...available, ...closures, ...bookings];
                 if (calendar1) {
-                    calendar1.removeAllEvents();
-                    calendar1.addEventSource(eventsData);
+                    calendar1.batchRendering(() => {
+                        calendar1.getEventSources().forEach(source => source.remove());
+                        calendar1.addEventSource(eventsData);
+                    });
                 }
             }
+            filter.addEventListener('change', rebuildCalendarEvents);
 
             await loadCitas();
 
             try {
                 const res = await fetch('./php/get_data.php?file=programacion', { cache: 'no-store' });
                 const json = await res.json();
+                if (!res.ok || !Array.isArray(json.professionals)) throw new Error(json.error || 'Programación no disponible');
                 programacionData = json;
+                for (const person of new Map(json.professionals.map(p => [p.staff_id, p])).values()) {
+                    filter.add(new Option(person.dailySchedule.profesional, person.staff_id));
+                }
+                if (!json.professionals.length) document.getElementById('calendar-alert').textContent = 'No hay profesionales con reservas habilitadas.';
                 rebuildCalendarEvents();
             } catch (err) {
-                console.error('No se pudo cargar programacion', err);
+                document.getElementById('calendar-alert').textContent = 'No se pudo cargar la programación. Actualiza la página para reintentar.';
             }
 
             function refreshPicker($el){ if ($el.selectpicker) $el.selectpicker('refresh'); }
@@ -562,20 +562,16 @@
                 refreshPicker($horaSel);
             }
 
-            const BLOCK_COLOR = '#ffc107';
-            const APPT_STEP_MIN = 45;
-
             function pad2(n){ return String(n).padStart(2,'0'); }
-            function minutesFromISO(iso){ const [H,M] = iso.slice(11,16).split(':').map(Number); return H*60 + M; }
+            function minutesFromTime(time){ const [H,M] = time.split(':').map(Number); return H*60 + M; }
+            function minutesFromISO(iso){ return minutesFromTime(iso.slice(11,16)); }
             function hmFromMinutes(m){ const h = Math.floor(m/60), mm = m%60; return `${pad2(h)}:${pad2(mm)}`; }
 
-            function makeSlotsAligned(startISO, endISO, step=APPT_STEP_MIN){
+            function makeSlotsAligned(startISO, endISO, step){
                 const s = minutesFromISO(startISO), e = minutesFromISO(endISO);
                 if (e <= s) return [];
-                const offset = (e - s) % step;        
-                const first  = s + offset;
                 const out = [];
-                for (let t = first; t <= e; t += step) out.push(hmFromMinutes(t));
+                for (let t = s; t + step <= e; t += step) out.push(hmFromMinutes(t));
                 return out;
             }
 
@@ -583,16 +579,17 @@
                 resetHorarios();
                 if (!pro) return;
 
-                const booked = bookedStartsFor(pro, selectedDay);
+                const booked = citasData.filter(ev => ev.staff_id === pro && ev.fecha_cita === selectedDay)
+                    .map(ev => ({ start: minutesFromTime(ev.start), end: minutesFromTime(ev.end) }));
                 const ranges = dayEventsCache
-                    .filter(e => e.profesional === pro)
+                    .filter(e => e.staff_id === pro)
                     .sort((a,b) => a.start.localeCompare(b.start));
 
                 const used = new Set();
                 const minAllowed = minAllowedMinutesForToday(selectedDay || '');
                 ranges.forEach(r => {
                     const day = r.start.slice(0,10);
-                    const slots = makeSlotsAligned(r.start, r.end, 45);
+                    const slots = makeSlotsAligned(r.start, r.end, r.duration);
                     slots.forEach(hhmm => {
                         if (used.has(hhmm)) return;
                         used.add(hhmm);
@@ -603,13 +600,13 @@
                             return;
                         }
 
-                        if (booked.has(hhmm)) {
+                        if (booked.some(slot => slotMinutes < slot.end && slotMinutes + r.duration > slot.start)) {
                             $horaSel.append(`<option value="" disabled>${hhmm} (ocupado)</option>`);
                             return;
                         }
 
                         const startISO = `${day}T${hhmm}:00`;
-                        const endMin   = minutesFromISO(startISO) + 45;
+                        const endMin   = slotMinutes + r.duration;
                         const endISO   = `${day}T${hmFromMinutes(endMin)}:00`;
                         const value    = `${startISO}|${endISO}`;
 
@@ -623,22 +620,8 @@
                 refreshPicker($horaSel);
             }
 
-            function eventCoversDay(e, dateStr) {
-                const start = (e.start || '').slice(0, 10);
-                if (!start) return false;
-
-                if (e.allDay) {
-                    const end = e.end ? e.end.slice(0,10) : start;   
-                    return e.end ? (dateStr >= start && dateStr < end) : (dateStr === start);
-                }
-                return dateStr === start;
-            }
-
             function isBlockedDay(dateStr) {
-                return eventsData.some(e =>
-                    (e.color || '').toLowerCase() === BLOCK_COLOR &&
-                    eventCoversDay(e, dateStr)
-                );
+                return eventsData.some(event => event.allDay && event.start === dateStr);
             }
 
             function showAlert(msg, type = 'error') {
@@ -668,20 +651,16 @@
                 if (isBlockedDay(day)) { showAlert('Este día está bloqueado', 'warning'); return; }
                 if (isPastDay(day)) { showAlert('No puedes seleccionar un día pasado', 'warning'); return; }
 
-                dayEventsCache = eventsData.filter(e => !e.allDay && e.start.slice(0,10) === day);
+                dayEventsCache = eventsData.filter(e => !e.isBooking && !e.allDay && e.start.slice(0,10) === day);
 
                 if (dayEventsCache.length === 0){
                     showAlert('No hay eventos para este día', 'warning');
                     return;
                 }
 
-                const vistos = new Set();
-                dayEventsCache.forEach(e=>{
-                    if (e.profesional && !vistos.has(e.profesional)){
-                        $profSel.append(`<option value="${e.profesional}">${e.profesional}</option>`);
-                        vistos.add(e.profesional);
-                    }
-                });
+                for (const event of dayEventsCache) {
+                    $profSel.append(new Option(event.profesional + ' · ' + event.duration + ' min', event.staff_id));
+                }
                 refreshPicker($profSel);
 
                 const firstProfessional = $profSel.find('option').filter(function () {
@@ -706,18 +685,6 @@
                     citasData = [];
                     rebuildCalendarEvents();
                 }
-            }
-
-            function bookedStartsFor(pro, dayStr) {
-                const s = new Set();
-                if (!pro || !dayStr) return s;
-                citasData.forEach(ev => {
-                    if ((ev.profesional || '') === pro && (ev.fecha_cita || '') === dayStr) {
-                    const hhmm = String(ev.start || '').slice(0, 5); 
-                    if (hhmm) s.add(hhmm);
-                    }
-                });
-                return s;
             }
 
             function todayLocalYYYYMMDD(){
@@ -869,6 +836,7 @@
                 eventLimitText: "más",
                 noEventsMessage: "No hay citas en este período.",
                 datesRender: function () {
+                    updateDuration();
                     const title = calendarEl.querySelector(".fc-header-toolbar h2");
                     if (title) {
                         // Incluye los dos meses cuando la semana cruza de mes.
@@ -890,7 +858,7 @@
                     if (isBlockedDay(day)) return;
                     if (isPastDay(day)) return;
 
-                    dayEventsCache = eventsData.filter(e => !e.allDay && e.start.slice(0,10) === day);
+                    dayEventsCache = eventsData.filter(e => !e.isBooking && !e.allDay && e.start.slice(0,10) === day);
 
                     if (dayEventsCache.length === 0) {
                         showAlert('Sin programación para el día: '+ day, 'warning');
@@ -898,26 +866,6 @@
                     }
 
                     $('#fecha_cita').val(day);
-                    resetProfesionales(); resetHorarios();
-                    const vistos = new Set();
-                    dayEventsCache.forEach(e => {
-                        if (e.profesional && !vistos.has(e.profesional)) {
-                            $profSel.append(`<option value="${e.profesional}">${e.profesional}</option>`);
-                            vistos.add(e.profesional);
-                        }
-                    });
-                    
-                    if ($('.selectpicker').length) $('.selectpicker').selectpicker('refresh');
-
-                    const firstProfessional = $profSel.find('option').filter(function () {
-                        return $(this).val() && $(this).val() !== '';
-                    }).first().val();
-
-                    if (firstProfessional) {
-                        $profSel.val(firstProfessional);
-                        if ($('.selectpicker').length) $('.selectpicker').selectpicker('refresh');
-                        fillHorarioSlotsForProfessional(firstProfessional);
-                    }
                     $('#date-event').modal('show');
                 },
                 events: eventsData
@@ -929,7 +877,7 @@
                 $('#date-event').modal('show');
             }
 
-            $('[name="profesional"]').off('change.gen45').on('change.gen45', function(){
+            $('[name="profesional"]').off('change.schedule').on('change.schedule', function(){
                 const pro = $(this).val();
                 fillHorarioSlotsForProfessional(pro);
             });
@@ -982,7 +930,7 @@
                     return;
                 }
 
-                const profesional = $f.find('#profesional').val();
+                const staff_id = $f.find('#profesional').val();
                 const nombre      = $f.find('#nombre').val();
                 const correo      = $f.find('#correo').val();
                 const dni         = $f.find('#dni').val();
@@ -1004,7 +952,7 @@
                 }
 
                 const payload = {
-                    profesional, nombre, correo, dni, telefono, direccion, comentario,
+                    staff_id, nombre, correo, dni, telefono, direccion, comentario,
                     fecha_cita, start, end, estado: 'Enviado'
                 };
 

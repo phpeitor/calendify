@@ -27,22 +27,11 @@ function isoTrim(string $s): string {
   return $s;
 }
 
-function toEpoch(string $iso): int {
-  return strtotime($iso . ':00'); 
-}
-
-function overlaps(string $aStart, string $aEnd, string $bStart, string $bEnd): bool {
-  $as = toEpoch($aStart); $ae = toEpoch($aEnd);
-  $bs = toEpoch($bStart); $be = toEpoch($bEnd);
-  if ($as === false || $ae === false || $bs === false || $be === false) return false;
-  return max($as, $bs) < min($ae, $be);
-}
-
 $raw = file_get_contents('php://input');
 $in = json_decode($raw ?? '', true);
 if (!is_array($in)) $in = $_POST;
 
-$profesional = getv($in, 'profesional');
+$staffId = getv($in, 'staff_id');
 $nombre      = getv($in, 'nombre');
 $correo      = getv($in, 'correo');
 $dni         = getv($in, 'dni');
@@ -63,15 +52,29 @@ if ((!$startIso || !$endIso) && $horario) {
 }
 
 $errors = [];
-if ($profesional === '') $errors[] = 'profesional requerido';
+if ($staffId === '') $errors[] = 'profesional requerido';
 if ($nombre === '')      $errors[] = 'nombre requerido';
 if ($fecha_cita === '')  $errors[] = 'fecha_cita requerida';
 if ($startIso === '' || $endIso === '') $errors[] = 'horario (start/end) requerido';
-if ($startIso && $endIso && toEpoch($endIso) <= toEpoch($startIso)) $errors[] = 'end debe ser mayor a start';
+if ($startIso && $endIso && $endIso <= $startIso) $errors[] = 'end debe ser mayor a start';
 
 if ($errors) {
   http_response_code(400);
   echo json_encode(['ok' => false, 'error' => implode('; ', $errors)]);
+  exit;
+}
+
+require_once __DIR__ . '/schedule.php';
+$staff = scheduleStaff();
+$registry = scheduleRegistry(json_decode(file_get_contents(SCHEDULE_PATH), true, 512, JSON_THROW_ON_ERROR));
+$year = (int)substr($fecha_cita, 0, 4);
+$calendar = in_array($year, [scheduleYear(), scheduleYear()+1], true)
+  ? (schedulePublished($registry, array_intersect_key($staff, [$staffId=>true]), $year)[$staffId] ?? null)
+  : null;
+$profesional = $calendar['dailySchedule']['profesional'] ?? '';
+if (!$calendar || !scheduleAllows($calendar, $fecha_cita, $profesional, $startIso, $endIso)) {
+  http_response_code(409);
+  echo json_encode(['ok'=>false, 'error'=>'Horario no disponible. Actualiza el calendario.']);
   exit;
 }
 
@@ -96,26 +99,12 @@ if (!is_array($data) || !isset($data['events']) || !is_array($data['events'])) {
 }
 
 
-$startHHMM = substr($startIso, 11, 5); 
-
 foreach ($data['events'] as $ev) {
-  if (($ev['profesional'] ?? '') !== $profesional) continue;
-  if (($ev['fecha_cita'] ?? '') !== $fecha_cita)   continue;
-
-  $evStart = (string)($ev['start'] ?? '');
-  if ($evStart === '') continue;
-
-  if (strpos($evStart, 'T') !== false || strlen($evStart) > 5) {
-    $evStartHHMM = substr($evStart, 11, 5);
-  } else {
-    $evStartHHMM = substr($evStart, 0, 5);
-  }
-
-  if ($evStartHHMM === $startHHMM) {
+  if (scheduleConflict($ev, $staffId, $fecha_cita, $startIso, $endIso)) {
     flock($fp, LOCK_UN);
     fclose($fp);
     http_response_code(409);
-    echo json_encode(['ok' => false, 'error' => 'Ya existe una cita para este profesional a la misma hora']);
+    echo json_encode(['ok' => false, 'error' => 'Este horario se cruza con otra cita del profesional']);
     exit;
   }
 }
@@ -129,6 +118,7 @@ $estadoFinal = $estado !== '' ? $estado : 'Enviado';
 
 $cita = [
   'id'          => uniqid('cita_', true),
+  'staff_id' => $staffId,
   'profesional' => $profesional,
   'nombre'      => $nombre,
   'correo'      => $correo,
