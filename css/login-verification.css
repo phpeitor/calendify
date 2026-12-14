@@ -158,6 +158,26 @@
   .appointment { padding: 7px; }
   .scene { padding: 24px 5%; }
 }
+@media (max-width: 850px) {
+  .form-container .verify h1 { font-size: 23px; }
+  .form-container .verify p { margin-bottom: 12px; }
+  .form-container .verify .login-btn { margin-top: 14px; }
+  .form-container .verify .scene { padding: 14px 11%; border-radius: 12px; }
+  .appointment, .agenda { width: 30%; max-width: 68px; font-size: 11px; border-radius: 8px; }
+  .appointment { padding: 6px; }
+  .appointment b { font-size: 15px; }
+  .appointment strong { gap: 3px; }
+  .appointment i { font-size: 13px; }
+  .appointment span { height: 3px; margin-top: 4px; }
+  .agenda strong { padding: 4px; border-radius: 7px 7px 0 0; }
+  .agenda div { padding: 8px; gap: 4px; }
+  .agenda::before, .agenda::after { width: 4px; height: 10px; top: -5px; }
+  .route { margin: 0 7%; }
+  .route b, .agenda b { width: 22px; height: 22px; }
+  .route i, .agenda i { font-size: 15px; }
+  .seal i { width: 54px; height: 54px; font-size: 31px; }
+  .verify .login-btn { margin-bottom: 6px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .verify *, .verify *::before { animation: none !important; transition: none !important; }
   .holding .login-btn::before { visibility: hidden; }

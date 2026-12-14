@@ -1,0 +1,80 @@
+.login-form-wrapper {
+  border-color: #ffffff99;
+  box-shadow: 0 30px 92px #07193252, 0 0 0 6px #ffffff1c;
+}
+.login:not(.dark) .form-container {
+  background: radial-gradient(ellipse at top left, #edf5ff, transparent 52%);
+}
+.login header a i {
+  background: linear-gradient(145deg, #2865ac, #112f5c);
+  box-shadow: inset 0 -3px #e4b257;
+}
+.login .step {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.step::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d89520;
+  box-shadow: 0 0 0 3px #d895201c;
+}
+.login .scene {
+  background: radial-gradient(ellipse at 70% 120%, #2075a6, transparent 68%),
+    radial-gradient(ellipse at 0 0, #274d81, transparent 75%), #0b1e40;
+  box-shadow: inset 0 0 0 1px #ddefff33, 0 8px 18px #0f315314;
+}
+.scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.scene.has-depth > :is(.agenda,.appointment,.route) { visibility: hidden; }
+.login .seal {
+  background: radial-gradient(ellipse, #185572, #0c2142);
+}
+.login .seal i {
+  color: #453009;
+  background: linear-gradient(150deg, #fff4c6, #e9ab39);
+  box-shadow: 0 0 0 7px #ffd78629, 0 0 40px #ffc55b61;
+}
+.login .login-btn {
+  background: linear-gradient(110deg, #173c72, #235fa7);
+}
+.login .verify .login-btn::before {
+  background: linear-gradient(105deg, #0e6167, #107466);
+  box-shadow: inset -3px 0 #ffda85;
+}
+.login .login-btn:disabled { opacity: .93; }
+.login .field:focus-within > i { color: var(--accent); }
+.login .field:has(.input-error) > i { color: #df4052; }
+.login form { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .login .login-btn { transition: transform .18s, box-shadow .18s; }
+  .login .login-btn:active { transform: scale(.985); }
+  .login .field input { transition: border-color .2s, background .2s; }
+  .login .seal::before, .login .seal::after {
+    content: "";
+    position: absolute;
+    width: 74px;
+    height: 74px;
+    border: 1px solid #ffdf98;
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .verify:is(.verified, .prepared) .seal::before { animation: ripple .8s ease-out; }
+  .verify:is(.verified, .prepared) .seal::after { animation: ripple .65s .17s ease-out; }
+  @keyframes ripple {
+    from { transform: scale(.7); opacity: .9; }
+    to { transform: scale(3.2); opacity: 0; }
+  }
+}
+@media (max-width: 380px) {
+  .step::before { display: none; }
+}
