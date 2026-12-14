@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', async function () {
           <td class="sorting_1">
             <img src="${randomAvatar()}" class="rounded avatar-40 img-fluid" alt="${cita.nombre || 'Cita'}">
           </td>
-          <td>${escapeHtml(cita.profesional || '-')}</td>
+          <td>${cita.profesional || '-'}</td>
           <td>${cita.nombre || '-'}</td>
           <td>${cita.dni || '-'}</td>
           <td>${cita.telefono || '-'}</td>

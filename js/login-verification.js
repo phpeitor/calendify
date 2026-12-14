@@ -6,37 +6,6 @@ export function createVerification(React) {
     const timer = React.useRef(null);
     const busy = React.useRef(false);
     const request = React.useRef(null);
-    const scene = React.useRef(null);
-    const motion = React.useRef(null);
-    React.useEffect(() => {
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-      const node = scene.current;
-      let disposed = false;
-      function stop() {
-        motion.current?.dispose();
-        motion.current = null;
-      }
-      async function setup() {
-        if (reduced.matches) return stop();
-        if (!window.gsap || navigator.connection?.saveData || navigator.deviceMemory < 4) return;
-        try {
-          const { mountCalendar } = await import('./login-motion.js');
-          if (!disposed && !reduced.matches && node.closest('.idle')) {
-            motion.current = mountCalendar(node, window.gsap);
-          }
-        } catch (error) {
-          console.warn('Se usará la animación CSS.', error);
-        }
-      }
-      setup();
-      reduced.addEventListener('change', setup);
-      return () => {
-        disposed = true;
-        reduced.removeEventListener('change', setup);
-        stop();
-      };
-    }, []);
-    React.useEffect(() => { motion.current?.phase(phase); }, [phase]);
 
     React.useEffect(() => () => {
       clearTimeout(timer.current);
@@ -95,7 +64,7 @@ export function createVerification(React) {
     return h('section', { className: 'verify ' + phase },
       h('h1', null, 'Verifica tu acceso'),
       h('p', null, 'Mantén presionado el botón hasta completar la barra.'),
-      h('div', { className: 'scene', ref: scene, 'aria-hidden': true },
+      h('div', { className: 'scene', 'aria-hidden': true },
         h('div', { className: 'appointment' },
           h('strong', null, icon('time'), 'Cita'),
           h('b', null, '09:00'), h('span'), h('span')),
@@ -126,13 +95,9 @@ export function createVerification(React) {
         },
         onClick: e => { if (e.detail === 0) start(); }
       }, icon(done ? 'check' : 'fingerprint'), h('span', { 'aria-live': 'polite' }, labels[phase])),
-      h('small', { role: 'status', className: 'touch-hint' }, phase === 'error'
+      h('small', { role: 'status' }, phase === 'error'
         ? 'No se pudo verificar el acceso. Revisa tu conexión e inténtalo de nuevo.'
-        : phase === 'checking' ? 'Espera un momento…'
-        : done ? 'Abriendo el formulario…'
-        : window.matchMedia('(pointer: coarse), (max-width: 850px)').matches
-          ? 'Si sueltas antes, vuelve a presionar.'
-          : 'También puedes mantener pulsada la tecla Espacio.')
+        : 'También puedes mantener pulsada la tecla Espacio.')
     );
   };
 }

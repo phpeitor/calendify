@@ -39,27 +39,12 @@ if (!is_array($data)) {
   exit;
 }
 
-require_once __DIR__ . '/schedule.php';
-if ($file === 'programacion') {
-  session_write_close();
-  $registry = scheduleRegistry($data);
-  $staff = scheduleStaff();
-  $year = scheduleYear();
-  $available = array_merge(array_values(schedulePublished($registry, $staff, $year)),
-    array_values(schedulePublished($registry, $staff, $year + 1)));
-  echo json_encode(['professionals'=>array_values($available)], JSON_UNESCAPED_UNICODE);
-  exit;
-}
-foreach ($data['events'] as $i=>$event) {
-  if (is_array($event)) $data['events'][$i]['staff_id'] = scheduleBookingId($event);
-}
-
 $expiresAt = (int)($_SESSION['calendify_expires_at'] ?? 0);
 $authenticated = !empty($_SESSION['calendify_auth']) && $expiresAt > time();
 
 if ($file === 'citas' && !$authenticated) {
   $events = isset($data['events']) && is_array($data['events']) ? $data['events'] : [];
-  $publicFields = ['staff_id', 'profesional', 'fecha_cita', 'start', 'end', 'estado'];
+  $publicFields = ['profesional', 'fecha_cita', 'start', 'end', 'estado'];
 
   $data = [
     'events' => array_map(static function (array $event) use ($publicFields): array {
