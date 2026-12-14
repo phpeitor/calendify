@@ -1,160 +1,91 @@
 {
-    "professionals": [
-        {
-            "staff_id": "staff-carlos-wiesse",
-            "years": {
-                "2026": {
-                    "dailySchedule": {
-                        "startDate": "2026-01-01",
-                        "endDate": "2026-12-31",
-                        "startTime": "09:00",
-                        "endTime": "20:00",
-                        "color": "#17a2b8"
-                    },
-                    "weekdays": [
-                        1,
-                        2,
-                        3,
-                        4,
-                        5,
-                        6,
-                        7
-                    ],
-                    "exceptions": [],
-                    "openHolidays": [],
-                    "events": [
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-01-01",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-04-02",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-04-03",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-05-01",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-06-29",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-07-28",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-07-29",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-08-30",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-10-08",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-11-01",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-12-08",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-12-09",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        },
-                        {
-                            "title": "FERIADO",
-                            "start": "2026-12-25",
-                            "allDay": true,
-                            "color": "#ffc107"
-                        }
-                    ],
-                    "enabled": true,
-                    "duration": 45
-                },
-                "2027": {
-                    "dailySchedule": {
-                        "startDate": "2027-01-01",
-                        "endDate": "2027-12-31",
-                        "startTime": "09:00",
-                        "endTime": "20:00",
-                        "color": "#17a2b8"
-                    },
-                    "weekdays": [
-                        1,
-                        2,
-                        3,
-                        4,
-                        5,
-                        6,
-                        7
-                    ],
-                    "exceptions": [],
-                    "openHolidays": [],
-                    "events": [],
-                    "enabled": true,
-                    "duration": 45
-                }
-            }
-        },
-        {
-            "staff_id": "staff-milene-wiesse",
-            "years": {
-                "2027": {
-                    "enabled": true,
-                    "weekdays": [
-                        1,
-                        2,
-                        3,
-                        4,
-                        5
-                    ],
-                    "dailySchedule": {
-                        "startDate": "2027-01-01",
-                        "endDate": "2027-12-31",
-                        "startTime": "11:00",
-                        "endTime": "17:00",
-                        "color": "#a72711"
-                    },
-                    "duration": 45,
-                    "exceptions": [],
-                    "openHolidays": [],
-                    "events": []
-                }
-            }
-        }
-    ]
+  "dailySchedule": {
+    "profesional": "Dr. Carlos Wiesse Crespo",
+    "title": "Dr. Carlos Wiesse Crespo",
+    "startDate": "2026-01-01",
+    "endDate": "2026-12-31",
+    "startTime": "09:00",
+    "endTime": "19:00",
+    "color": "#17a2b8"
+  },
+  "events": [
+    {
+      "title": "FERIADO",
+      "start": "2026-01-01",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-04-02",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-04-03",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-05-01",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-06-29",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-07-28",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-07-29",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-08-30",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-10-08",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-11-01",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-12-08",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-12-09",
+      "allDay": true,
+      "color": "#ffc107"
+    },
+    {
+      "title": "FERIADO",
+      "start": "2026-12-25",
+      "allDay": true,
+      "color": "#ffc107"
+    }
+  ]
 }
